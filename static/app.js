@@ -353,6 +353,14 @@ function renameButton(m, a) {
   b.disabled = !isLocal();
   return b;
 }
+function sideMeter(u) {
+  const box = el("span", "side-usage" + (u.percent_left <= 15 ? " low" : ""));
+  const bar = el("i");
+  bar.style.setProperty("--left", u.percent_left + "%");
+  box.append(bar, el("b", "", u.percent_left + "%"));
+  box.title = (u.label ? u.label + " · " : "") + "남은 사용량 " + u.percent_left + "%";
+  return box;
+}
 function usageMeter(a) {
   const u = a.usage;
   if (!u) return null;
@@ -662,6 +670,7 @@ function renderSidebar() {
             el("time", "", stateLabels[stateOf(m, a)]),
           ),
           el("span", "preview ellipsis", lastLine(a) || "보고된 활동이 없습니다."),
+          a.usage ? sideMeter(a.usage) : null,
         ),
       );
       list.append(row);
@@ -1117,6 +1126,7 @@ function chatPage(id) {
   }
   const composer = group(
     "composer",
+    linked && linked.a.usage ? group("composer-usage", usageMeter(linked.a)) : null,
     group("composer-box", box, sendBtn),
     el(
       "p",
