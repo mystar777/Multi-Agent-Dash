@@ -45,6 +45,9 @@ VERSION = "2.0"
 MAX_ANSWER = 60000
 STATUS_SECONDS = 15
 WINDOWS = os.name == "nt"
+# Every command the bridge runs (status checks every 15 s, controls, agents) must
+# never open a console window on the user's desktop.
+NO_WINDOW = {"creationflags": 0x08000000} if WINDOWS else {}  # CREATE_NO_WINDOW
 
 
 def log(*parts):
@@ -97,6 +100,7 @@ def run(command, timeout=30, env=None):
         errors="replace",
         timeout=timeout,
         env=env,
+        **NO_WINDOW,
     )
     return done.returncode, (done.stdout or "") + (done.stderr or "")
 
@@ -206,7 +210,9 @@ def launch(command, cwd=None):
     kwargs = {"cwd": cwd or None, "stdin": subprocess.DEVNULL,
               "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
-        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED | NEW_GROUP
+        # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW: GUI apps
+        # still show their own windows; console helpers stay hidden.
+        kwargs["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
     else:
         kwargs["start_new_session"] = True
     subprocess.Popen(command, **kwargs)
@@ -285,6 +291,7 @@ def run_command(agent, messages):
         # Python agents on Windows otherwise write the console code page, not UTF-8.
         env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
              **(agent.get("env") or {})},
+        **NO_WINDOW,
     )
     if done.returncode != 0:
         tail_text = (done.stderr or done.stdout or "").strip()[-300:]

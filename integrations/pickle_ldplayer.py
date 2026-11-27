@@ -39,6 +39,8 @@ def ld(index, *args, timeout=60):
         encoding="utf-8",
         errors="replace",
         timeout=timeout,
+        # ldconsole/adb are console programs: never flash a window.
+        creationflags=0x08000000 if os.name == "nt" else 0,
     )
     return done.stdout
 
