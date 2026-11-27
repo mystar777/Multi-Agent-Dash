@@ -555,7 +555,7 @@ Every 15 seconds the bridge reports each agent's state and recent activity, and 
 | `start` / `stop` / `restart` | Command for each button (automatic for services) | `["ldconsole.exe","launch","--index","1"]` |
 | `controls` | Limit which buttons are offered | `["start","stop"]` |
 | `type` | `http` or `command`: the agent **can take instructions** | see below |
-| `usage` / `usage_every` | Command printing remaining usage as JSON (`{"percent_left": 73, "label": "Codex weekly"}`) and how often (s, default 300). Shown as a bar with the percentage in the sidebar, on cards, in the status panel and above the chat input | Codex: `["python3", "integrations/codex_usage.py", "codex"]` |
+| `usage` / `usage_every` | Command printing remaining usage as JSON (`{"percent_left": 73, "label": "Codex weekly"}`) and how often (s, default 600 = 10 min). Shown as a bar with the percentage in the sidebar, on cards, in the status panel and above the chat input | Codex: `["python3", "integrations/codex_usage.py", "codex"]` |
 | `transcript` / `transcript_every` | Command that prints the app's own conversation as JSON, and how often (s) | see the Pickle example |
 
 | `type` | When | Main fields |

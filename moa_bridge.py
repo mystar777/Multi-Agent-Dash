@@ -374,14 +374,14 @@ _USAGE = {}
 
 
 def read_usage(ident, agent):
-    """Run the agent's "usage" command every usage_every s (default 300).
+    """Run the agent's "usage" command every usage_every s (default 600 = 10 min).
 
     It prints {"percent_left": 0-100, "label": "...", "resets_at": epoch} or null.
     """
     command = agent.get("usage")
     if not command:
         return None
-    every = agent.get("usage_every", 300)
+    every = agent.get("usage_every", 600)
     at, value = _USAGE.get(ident, (-1e9, None))
     if time.monotonic() - at < every:
         return value

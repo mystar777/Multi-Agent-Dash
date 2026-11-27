@@ -557,7 +557,7 @@ Restart=on-failure
 | `start` / `stop` / `restart` | 버튼을 눌렀을 때 실행할 명령 (서비스는 자동) | `["ldconsole.exe","launch","--index","1"]` |
 | `controls` | 보여 줄 버튼 제한 | `["start","stop"]` |
 | `type` | `http` 또는 `command`: **지시를 받을 수 있는** 에이전트 | 아래 표 |
-| `usage` / `usage_every` | 남은 사용량을 JSON(`{"percent_left": 73, "label": "Codex 주간"}`)으로 출력하는 명령과 주기(초, 기본 300). 사이드바 목록, 카드, 상태 패널, 대화 입력칸 위에 막대와 %로 표시 | Codex: `["python3", "integrations/codex_usage.py", "codex"]` |
+| `usage` / `usage_every` | 남은 사용량을 JSON(`{"percent_left": 73, "label": "Codex 주간"}`)으로 출력하는 명령과 주기(초, 기본 600 = 10분). 사이드바 목록, 카드, 상태 패널, 대화 입력칸 위에 막대와 %로 표시 | Codex: `["python3", "integrations/codex_usage.py", "codex"]` |
 | `transcript` / `transcript_every` | 앱 자체 대화를 읽어 오는 명령(JSON 출력)과 주기(초) | 피클 예시 참고 |
 
 | `type` | 언제 | 주요 항목 |
