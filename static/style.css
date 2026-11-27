@@ -1910,3 +1910,15 @@ details.app-talk summary {
 .composer-usage .usage i {
   width: 160px;
 }
+
+/* Phones zoom into any field whose text is smaller than 16px; keep it at 16px. */
+@media (max-width: 820px) {
+  input,
+  select,
+  textarea,
+  textarea.chat-input,
+  input.name-edit,
+  .search input {
+    font-size: 16px !important;
+  }
+}
