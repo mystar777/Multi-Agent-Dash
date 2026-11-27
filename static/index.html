@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>모아 에이전트 · 작업 공간</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/i18n.js"></script>
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <div class="app">
+      <aside class="sidebar" id="sidebar" aria-label="메인 메뉴">
+        <div class="side-top">
+          <a href="#home" class="brand" aria-label="모아 에이전트 작업 공간">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+            <strong>moa</strong>
+          </a>
+          <span class="side-tools">
+            <button class="edit-btn" id="edit-toggle" type="button">편집</button>
+            <a class="icon-btn" href="#group" title="그룹 작업" aria-label="그룹 작업">+</a>
+          </span>
+        </div>
+        <label class="search">
+          <span class="search-ico" aria-hidden="true"></span>
+          <input
+            id="agent-search"
+            type="search"
+            placeholder="검색"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+        <div id="side-body" class="side-body"></div>
+        <div class="side-foot">
+          <nav class="foot-icons">
+            <a href="#profiles" class="foot-link" title="에이전트 설정" aria-label="에이전트 설정"
+              ><span class="ico ico-agents" aria-hidden="true"></span
+            ></a>
+            <a href="#history" class="foot-link" title="실행 기록" aria-label="실행 기록"
+              ><span class="ico ico-history" aria-hidden="true"></span
+            ></a>
+            <a href="#security" class="foot-link" title="보안 및 저장" aria-label="보안 및 저장"
+              ><span class="ico ico-lock" aria-hidden="true"></span
+            ></a>
+          </nav>
+          <span data-lang-toggle></span>
+        </div>
+        <div class="side-user">
+          <span class="you" aria-hidden="true">Y</span>
+          <span id="side-user">로컬 워크스페이스</span>
+        </div>
+      </aside>
+      <div class="scrim" id="scrim" hidden></div>
+      <div class="page">
+        <button
+          class="menu-btn"
+          id="menu-btn"
+          type="button"
+          aria-label="메인 메뉴"
+          aria-controls="sidebar"
+          aria-expanded="false"
+        >
+          <i></i><i></i><i></i>
+        </button>
+        <main id="main" tabindex="-1">
+          <noscript>모아 에이전트를 사용하려면 이 로컬 주소에서 JavaScript를 허용해 주세요.</noscript>
+          <p class="loading">작업 공간을 불러오는 중…</p>
+        </main>
+      </div>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+  </body>
+</html>

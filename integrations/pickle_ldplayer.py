@@ -1,0 +1,199 @@
+"""Bridge adapter: talk to the Pickle app running inside an LDPlayer emulator.
+
+Pickle (com.pickle.client) has no public API, so this drives the app's chat screen:
+it types the question with LDPlayer's own input (Korean works), taps 보내기, and
+reads the agent's new chat bubbles from the screen until they stop changing.
+
+Prerequisite: ADB debugging ("로컬 연결 열기") on in that LDPlayer instance.
+
+bridge.json entry (index = LDPlayer instance number from `ldconsole list2`):
+  {"id": "pickle-1", "name": "피클 · 노예 1호", "type": "command", "input": "stdin",
+   "command": ["py", "-3", "integrations/pickle_ldplayer.py", "--index", "1"],
+   "cwd": "D:/DEV/Multi-Agent-Dash", "timeout": 420}
+
+Usage:
+  python pickle_ldplayer.py --index 1 --inspect      # list what is on screen
+  echo 안녕 | python pickle_ldplayer.py --index 1
+"""
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+LDCONSOLE = os.environ.get("MOA_LDCONSOLE", r"D:\LDPlayer\LDPlayer14\ldconsole.exe")
+ACTIVITY = "com.pickle.client/.app.MainActivity"
+CHAT_RIGHT_EDGE = 960   # agent bubbles sit left of this x on a 1920-wide screen
+BUSY = re.compile(r"진행 중|작업 중|생각 중|입력 중|처리 중")
+
+
+def ld(index, *args, timeout=60):
+    done = subprocess.run(
+        [LDCONSOLE, *args[:1], "--index", str(index), *args[1:]],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+    )
+    return done.stdout
+
+
+def shell(index, command):
+    return ld(index, "adb", "--command", "shell " + command)
+
+
+def screen(index):
+    # Pull the file instead of printing it: ldconsole re-encodes console output.
+    # A dump taken while the app is still animating can fail, so retry briefly.
+    local = os.path.join(tempfile.gettempdir(), f"moa-pickle-{index}.xml")
+    root = None
+    for attempt in range(4):
+        if os.path.exists(local):
+            os.remove(local)
+        shell(index, "uiautomator dump /sdcard/moa-ui.xml")
+        ld(index, "adb", "--command", f"pull /sdcard/moa-ui.xml {local}")
+        try:
+            with open(local, "rb") as handle:
+                root = ET.fromstring(handle.read())
+            break
+        except (OSError, ET.ParseError):
+            time.sleep(1.5)
+    if root is None:
+        raise RuntimeError("could not read the emulator screen (is ADB debugging on?)")
+    nodes = []
+    for n in root.iter("node"):
+        b = [int(v) for v in re.findall(r"\d+", n.get("bounds", ""))]
+        if len(b) == 4:
+            nodes.append(
+                {
+                    "cls": n.get("class", ""),
+                    "text": n.get("text", ""),
+                    "desc": n.get("content-desc", ""),
+                    "x1": b[0], "y1": b[1], "x2": b[2], "y2": b[3],
+                    "x": (b[0] + b[2]) // 2, "y": (b[1] + b[3]) // 2,
+                }
+            )
+    return nodes
+
+
+def editor(nodes):
+    return next((n for n in nodes if n["cls"].endswith("EditText")), None)
+
+
+def agent_texts(nodes, box, below=-1):
+    """Chat bubble texts on the agent's (left) side, top to bottom."""
+    bottom = box["y1"] if box else 10**6
+    return [
+        n["text"].strip()
+        for n in sorted(nodes, key=lambda n: n["y1"])
+        if n["cls"].endswith("TextView")
+        and n["text"].strip()
+        and 150 < n["x1"] < CHAT_RIGHT_EDGE
+        and n["y1"] > below
+        and n["y2"] <= bottom
+    ]
+
+
+def my_bubble(nodes, prompt):
+    """Bottom edge of our sent message, so only replies after it are read."""
+    head = prompt.strip()[:20]
+    mine = [
+        n for n in nodes
+        if n["cls"].endswith("TextView") and head and n["text"].strip().startswith(head)
+    ]
+    return max((n["y2"] for n in mine), default=None)
+
+
+def open_chat(index):
+    shell(index, "am start -n " + ACTIVITY)
+    for _ in range(6):
+        time.sleep(1.5)
+        nodes = screen(index)
+        box = editor(nodes)
+        if box:
+            return nodes, box
+        chat = next((n for n in nodes if n["desc"] == "채팅"), None)
+        if chat:
+            shell(index, f"input tap {chat['x']} {chat['y']}")
+    raise RuntimeError("Pickle chat input not found")
+
+
+def ask(index, prompt, wait):
+    nodes, box = open_chat(index)
+    before = set(agent_texts(nodes, box))
+    shell(index, f"input tap {box['x']} {box['y']}")
+    time.sleep(0.5)
+    ld(index, "action", "--key", "call.input", "--value", prompt)
+    time.sleep(0.8)
+    nodes = screen(index)
+    send = next((n for n in nodes if n["desc"] == "보내기"), None)
+    if not send:
+        raise RuntimeError("send button (보내기) not found after typing")
+    # With multi-line text the visible send circle sits lower than its reported
+    # bounds, so try the reported centre first and then lower points.
+    for y in (send["y"], send["y2"] - 8, send["y2"] + 18):
+        shell(index, f"input tap {send['x']} {y}")
+        time.sleep(1.5)
+        nodes = screen(index)
+        box = editor(nodes)
+        if not (box and box["text"].strip()):
+            break
+    if box and box["text"].strip():
+        # Not sent (Pickle may be busy). Leave the input box as we found it.
+        shell(index, f"input tap {box['x']} {box['y']}")
+        shell(index, "input keycombination 113 29")
+        shell(index, "input keyevent 67")
+        raise RuntimeError("Pickle did not accept the message (it may be busy with another task)")
+    deadline = time.time() + wait
+    last, stable = [], 0
+    while time.time() < deadline:
+        time.sleep(3)
+        nodes = screen(index)
+        anchor = my_bubble(nodes, prompt)
+        if anchor is not None:
+            fresh = agent_texts(nodes, editor(nodes), below=anchor)
+        else:
+            fresh = [t for t in agent_texts(nodes, editor(nodes)) if t not in before]
+        busy = any(
+            BUSY.search(n["text"] + n["desc"])
+            for n in nodes
+            if anchor is None or n["y1"] > anchor
+        )
+        if fresh and fresh == last and not busy:
+            stable += 1
+            if stable >= 3:  # unchanged for ~9 s: Pickle finished answering
+                return "\n\n".join(fresh)
+        else:
+            stable = 0
+        last = fresh
+    if last:
+        return "\n\n".join(last)
+    raise RuntimeError("no reply from Pickle within the time limit")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--index", type=int, required=True, help="LDPlayer instance index")
+    parser.add_argument("--inspect", action="store_true", help="print on-screen elements")
+    parser.add_argument("--wait", type=int, default=360)
+    args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.inspect:
+        for n in screen(args.index):
+            if n["text"] or n["desc"]:
+                print(n)
+        return
+    prompt = sys.stdin.read().strip()
+    if not prompt:
+        raise SystemExit("empty prompt")
+    print(ask(args.index, prompt, args.wait))
+
+
+if __name__ == "__main__":
+    main()

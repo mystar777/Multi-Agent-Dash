@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>워크스페이스 연결 · 모아 에이전트</title>
+    <link rel="stylesheet" href="/static/login.css" />
+    <script defer src="/static/i18n.js"></script>
+    <script defer src="/static/login.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="symbol" aria-hidden="true">M</span
+        ><strong>moa</strong><span data-lang-toggle></span>
+      </div>
+      <section>
+        <h1>워크스페이스 연결</h1>
+        <p id="guide">실행 터미널에 표시된 일회용 코드를 입력하세요.</p>
+        <form id="account" hidden>
+          <div id="setup-only" hidden>
+            <label for="setup-code">설정 코드</label
+            ><input
+              id="setup-code"
+              type="password"
+              maxlength="128"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+          </div>
+          <label for="user">ID</label
+          ><input
+            id="user"
+            type="text"
+            required
+            minlength="3"
+            maxlength="32"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <label for="password">비밀번호</label
+          ><input
+            id="password"
+            type="password"
+            required
+            maxlength="128"
+            autocomplete="current-password"
+          />
+          <div id="confirm-box" hidden>
+            <label for="confirm">비밀번호 확인</label
+            ><input
+              id="confirm"
+              type="password"
+              maxlength="128"
+              autocomplete="new-password"
+            />
+          </div>
+          <p id="account-error" class="error" role="alert"></p>
+          <button id="account-enter" type="submit">
+            <span id="account-label">로그인</span> <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+        <form id="signin" hidden>
+          <label for="code">연결 코드</label
+          ><input
+            id="code"
+            type="password"
+            required
+            maxlength="128"
+            autocomplete="one-time-code"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <div id="device" hidden>
+            <label for="name">기기 이름</label
+            ><input
+              id="name"
+              type="text"
+              maxlength="60"
+              autocomplete="off"
+              placeholder="내 휴대폰"
+            />
+          </div>
+          <p id="error" class="error" role="alert"></p>
+          <button id="enter" type="submit">
+            연결하기 <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

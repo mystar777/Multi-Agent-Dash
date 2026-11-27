@@ -1,0 +1,24 @@
+{
+  "server": "https://agent.mystar777.xyz",
+  "token": "대시보드 > 보안 및 저장 > PC 브리지에서 발급한 토큰",
+  "agents": [
+    {
+      "id": "pickle",
+      "name": "피클 Agent",
+      "type": "http",
+      "url": "http://127.0.0.1:5000/v1/chat/completions",
+      "format": "openai",
+      "model": "pickle",
+      "timeout": 600
+    },
+    {
+      "id": "grokbot",
+      "name": "GrokBot",
+      "type": "command",
+      "command": ["python", "C:/bots/GrokBot/ask.py"],
+      "input": "stdin",
+      "cwd": "C:/bots/GrokBot",
+      "timeout": 600
+    }
+  ]
+}

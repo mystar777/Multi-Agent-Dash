@@ -1,0 +1,43 @@
+# 개인 설정 (config.example.toml만 저장소에 포함)
+config.toml
+
+# 암호화 보관함과 백업
+*.vault
+*.vault.*
+.moa-agent-desk/
+
+# TLS 인증서·개인 키
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# 환경 변수 파일
+.env
+.env.*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS·편집기
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 브리지 (토큰이 들어 있는 설정과 로그)
+bridge.json
+bridge.log
+bridge.err.log
+
+# 서버 데이터 (계정 해시, 브리지 토큰 해시, 화면 설정)
+data/
+account.json
+bridges.json
+prefs.json
