@@ -79,6 +79,7 @@
       "Open a run to see its input and each agent's answer.",
     "편집": "Edit",
     "Codex 주간": "Codex weekly",
+    "피클 일일": "Pickle daily",
     "Codex 5시간": "Codex 5-hour",
     "앱 대화 (앱 화면에서 동기화)": "App conversation (synced from the app screen)",
     "숨기기": "Hide",

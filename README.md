@@ -622,10 +622,11 @@ Restart=always
   "command": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1"],
   "transcript": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1", "--transcript"],
   "transcript_every": 30,
+  "usage": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1", "--usage"],
   "cwd": "C:/moa-bridge" }
 ```
 
-`transcript`를 넣으면 브리지가 30초마다 피클 채팅 화면을 **읽기만** 해서(화면을 누르거나 바꾸지 않음) 피클 앱에서 직접 나눈 대화도 대시보드 에이전트 화면의 **앱 대화**에 보여 줍니다. 피클 채팅이 앞에 떠 있지 않으면 마지막으로 읽은 대화를 그대로 보여 줍니다.
+`usage`를 넣으면 10분마다 "나의 피클" 탭을 잠깐 열어 **일일 사용량 한도**를 읽고 바로 채팅 탭으로 돌아옵니다. 지시를 처리하는 중에는 건너뜁니다. `transcript`를 넣으면 브리지가 30초마다 피클 채팅 화면을 **읽기만** 해서(화면을 누르거나 바꾸지 않음) 피클 앱에서 직접 나눈 대화도 대시보드 에이전트 화면의 **앱 대화**에 보여 줍니다. 피클 채팅이 앞에 떠 있지 않으면 마지막으로 읽은 대화를 그대로 보여 줍니다.
 
 화면을 읽는 방식이라 피클 앱 화면 구조가 바뀌면 스크립트를 고쳐야 할 수 있습니다. `python integrations/pickle_ldplayer.py --index 1 --inspect`로 화면 요소를 확인할 수 있습니다.
 

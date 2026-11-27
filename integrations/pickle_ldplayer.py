@@ -125,7 +125,59 @@ def open_chat(index):
     raise RuntimeError("Pickle chat input not found")
 
 
+def busy_file(index):
+    return os.path.join(tempfile.gettempdir(), f"moa-pickle-{index}.busy")
+
+
 def ask(index, prompt, wait):
+    with open(busy_file(index), "w"):
+        pass
+    try:
+        return _ask(index, prompt, wait)
+    finally:
+        try:
+            os.remove(busy_file(index))
+        except OSError:
+            pass
+
+
+def usage(index):
+    """Daily limit from the "나의 피클" tab, then back to the chat tab.
+
+    Skipped (None) while an instruction is being typed or answered.
+    """
+    flag = busy_file(index)
+    if os.path.exists(flag) and time.time() - os.path.getmtime(flag) < 900:
+        return None
+    nodes = screen(index, tag="sync")
+    mine = next((n for n in nodes if n["desc"] == "나의 피클"), None)
+    chat = next((n for n in nodes if n["desc"] == "채팅"), None)
+    if not mine or not chat:
+        return None
+    shell(index, f"input tap {mine['x']} {mine['y']}")
+    try:
+        found = None
+        for _ in range(3):
+            time.sleep(1.5)
+            for n in screen(index, tag="sync"):
+                m = re.search(r"(\d+)%\s*사용", n["text"])
+                if m:
+                    found = int(m.group(1))
+                    break
+            if found is not None:
+                break
+    finally:
+        shell(index, f"input tap {chat['x']} {chat['y']}")
+    if found is None:
+        return None
+    now = time.time()
+    reset = time.mktime(time.localtime(now)[:3] + (4, 0, 0, 0, 0, -1))
+    if reset <= now:
+        reset += 86400
+    return {"percent_left": max(0, 100 - found), "label": "피클 일일", "resets_at": int(reset)}
+
+
+def _ask(index, prompt, wait):
     nodes, box = open_chat(index)
     before = set(agent_texts(nodes, box))
     shell(index, f"input tap {box['x']} {box['y']}")
@@ -214,9 +266,15 @@ def main():
     parser.add_argument("--inspect", action="store_true", help="print on-screen elements")
     parser.add_argument("--wait", type=int, default=360)
     parser.add_argument("--transcript", action="store_true", help="print visible chat as JSON")
+    parser.add_argument("--usage", action="store_true", help="print the daily limit left as JSON")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.usage:
+        import json
+
+        print(json.dumps(usage(args.index), ensure_ascii=False))
+        return
     if args.transcript:
         import json
 
