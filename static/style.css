@@ -1855,3 +1855,23 @@ details.app-talk summary {
 .talk-list .bubble {
   font-size: 13px;
 }
+
+.usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.usage i {
+  width: 70px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--green) var(--left), var(--raised-2) var(--left));
+}
+.usage.low {
+  color: var(--amber);
+}
+.usage.low i {
+  background: linear-gradient(90deg, var(--amber) var(--left), var(--raised-2) var(--left));
+}

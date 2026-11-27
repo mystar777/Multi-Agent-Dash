@@ -370,6 +370,37 @@ def read_transcript(ident, agent):
         return None
 
 
+_USAGE = {}
+
+
+def read_usage(ident, agent):
+    """Run the agent's "usage" command every usage_every s (default 300).
+
+    It prints {"percent_left": 0-100, "label": "...", "resets_at": epoch} or null.
+    """
+    command = agent.get("usage")
+    if not command:
+        return None
+    every = agent.get("usage_every", 300)
+    at, value = _USAGE.get(ident, (-1e9, None))
+    if time.monotonic() - at < every:
+        return value
+    try:
+        done = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            cwd=agent.get("cwd") or None, timeout=60,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+            **NO_WINDOW,
+        )
+        value = json.loads(done.stdout.strip() or "null")
+        if not isinstance(value, dict):
+            value = None
+    except Exception:
+        value = None
+    _USAGE[ident] = (time.monotonic(), value)
+    return value
+
+
 def snapshot(agents):
     report = {}
     for ident, agent in agents.items():
@@ -378,6 +409,9 @@ def snapshot(agents):
         except Exception as exc:
             state, detail, activity = "unknown", f"{type(exc).__name__}: {exc}"[:200], []
         report[ident] = {"state": state, "detail": detail, "activity": activity}
+        usage = read_usage(ident, agent)
+        if usage is not None:
+            report[ident]["usage"] = usage
         talk = read_transcript(ident, agent)
         if talk != "skip":
             report[ident]["transcript"] = talk

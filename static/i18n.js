@@ -78,6 +78,8 @@
     "작업을 열어 입력 내용과 에이전트별 답변을 확인하세요.":
       "Open a run to see its input and each agent's answer.",
     "편집": "Edit",
+    "Codex 주간": "Codex weekly",
+    "Codex 5시간": "Codex 5-hour",
     "앱 대화 (앱 화면에서 동기화)": "App conversation (synced from the app screen)",
     "숨기기": "Hide",
     "보이기": "Show",
@@ -572,6 +574,8 @@
       (m) => `Remove the ${m[1]} bridge? Its token will stop working.`,
     ],
     [/^에이전트 오류: ([\s\S]+)$/, (m) => `Agent error: ${m[1]}`],
+    [/^(?:(.+) · )?남은 사용량 (\d+)%$/, (m) => (m[1] ? tr(m[1]) || m[1] : "") + (m[1] ? " · " : "") + `${m[2]}% left`],
+    [/^초기화 (.+)$/, (m) => `Resets ${m[1]}`],
     [/^숨긴 항목 (\d+)개 보기$/, (m) => `Show ${m[1]} hidden`],
     [/^승인 필요 (\d+)건$/, (m) => `${m[1]} need${m[1] === "1" ? "s" : ""} you`],
     [

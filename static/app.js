@@ -353,6 +353,18 @@ function renameButton(m, a) {
   b.disabled = !isLocal();
   return b;
 }
+function usageMeter(a) {
+  const u = a.usage;
+  if (!u) return null;
+  const box = el("span", "usage" + (u.percent_left <= 15 ? " low" : ""));
+  box.title = u.resets_at
+    ? "초기화 " + timeText(u.resets_at * 1000)
+    : "";
+  const bar = el("i");
+  bar.style.setProperty("--left", u.percent_left + "%");
+  box.append(bar, el("span", "", (u.label ? u.label + " · " : "") + "남은 사용량 " + u.percent_left + "%"));
+  return box;
+}
 function appTalk(a) {
   const talk = a.transcript || [];
   if (!talk.length) return null;
@@ -375,6 +387,7 @@ function statusPanel(m, a, openActivity) {
       statePill(m, a),
       el("span", "status-machine", m.name),
       el("span", "mono status-detail ellipsis", a.detail || ""),
+      usageMeter(a),
       controlButtons(m, a, true),
     ),
   );
@@ -1130,6 +1143,8 @@ function agentCard(m, a) {
     el("p", "mono card-detail ellipsis", a.detail || a.kind || ""),
     el("p", "card-line ellipsis", lastLine(a) || "보고된 활동이 없습니다."),
   );
+  const meter = usageMeter(a);
+  if (meter) card.append(meter);
   const foot = group("card-foot", controlButtons(m, a, true));
   if (a.message) foot.append(link("지시하기", "agent/" + encodeURIComponent(agentKey(m, a)), "btn sm"));
   card.append(foot);

@@ -164,6 +164,7 @@ class Bridges:
                             "detail": report.get("detail", ""),
                             "activity": report.get("activity", []),
                             "transcript": report.get("transcript", []),
+                            "usage": report.get("usage"),
                             "updated": report.get("at", ""),
                         }
                     )
@@ -257,11 +258,24 @@ class Bridges:
                     ]
                 else:  # not readable right now (app not in front): keep the last one
                     transcript = previous.get("transcript", [])
+                raw_usage = value.get("usage")
+                usage = previous.get("usage")
+                if isinstance(raw_usage, dict) and isinstance(
+                    raw_usage.get("percent_left"), (int, float)
+                ):
+                    usage = {
+                        "percent_left": max(0, min(100, round(raw_usage["percent_left"]))),
+                        "label": str(raw_usage.get("label") or "")[:40],
+                        "resets_at": raw_usage.get("resets_at")
+                        if isinstance(raw_usage.get("resets_at"), (int, float))
+                        else None,
+                    }
                 if (
                     previous.get("state") != state
                     or previous.get("activity") != activity
                     or previous.get("detail") != detail[:200]
                     or previous.get("transcript", []) != transcript
+                    or previous.get("usage") != usage
                 ):
                     changed = True
                 current[key] = {
@@ -269,6 +283,7 @@ class Bridges:
                     "detail": detail[:200],
                     "activity": activity,
                     "transcript": transcript,
+                    "usage": usage,
                     "at": stamp,
                 }
             if changed:
