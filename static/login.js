@@ -10,6 +10,10 @@ async function post(path, body) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "연결할 수 없습니다.");
   sessionStorage.setItem("moa-proof", data.proof);
+  // Kept for new tabs and browser restarts (web sign-ins last 90 days).
+  try {
+    localStorage.setItem("moa-proof", data.proof);
+  } catch {}
   location.replace("/");
 }
 

@@ -199,7 +199,10 @@ def main():
         except BaseException:
             vault.close()
             raise
-        access = Access(announce=lambda msg: print(msg, flush=True))
+        access = Access(
+            announce=lambda msg: print(msg, flush=True),
+            store=account_path.parent / "sessions.json",
+        )
         local = make_server(("127.0.0.1", args.port), desk, access)
         local.bridges = bridges
         local.prefs = prefs

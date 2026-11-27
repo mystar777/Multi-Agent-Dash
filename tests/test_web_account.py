@@ -145,5 +145,23 @@ class WebAccountTests(unittest.TestCase):
         self.assertEqual(info, {"mode": "local", "configured": False})
 
 
+class WebSessionTests(unittest.TestCase):
+    def test_web_session_survives_restart_for_90_days(self):
+        from security import Access
+        with tempfile.TemporaryDirectory() as folder:
+            store = Path(folder) / "sessions.json"
+            now = [1000.0]
+            first = Access(announce=lambda _: None, clock=lambda: now[0], store=store)
+            handle = first._open("web", "browser")
+            self.assertNotIn(handle, store.read_text())
+            again = Access(announce=lambda _: None, clock=lambda: now[0], store=store)
+            self.assertEqual(again.get(handle, "web")["side"], "web")
+            now[0] += 89 * 24 * 3600
+            again.get(handle, "web")
+            now[0] += 2 * 24 * 3600
+            with self.assertRaises(Exception):
+                again.get(handle, "web")
+
+
 if __name__ == "__main__":
     unittest.main()

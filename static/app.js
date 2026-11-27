@@ -480,6 +480,22 @@ function runLink(run) {
 }
 
 // ---- server ------------------------------------------------------------------
+function proof() {
+  let value = sessionStorage.getItem("moa-proof");
+  if (!value) {
+    try {
+      value = localStorage.getItem("moa-proof");
+      if (value) sessionStorage.setItem("moa-proof", value);
+    } catch {}
+  }
+  return value || "";
+}
+function forgetProof() {
+  sessionStorage.removeItem("moa-proof");
+  try {
+    localStorage.removeItem("moa-proof");
+  } catch {}
+}
 async function api(path, body) {
   const opts = {
     method: body === undefined ? "GET" : "POST",
@@ -487,7 +503,7 @@ async function api(path, body) {
     cache: "no-store",
     headers: {
       Accept: "application/json",
-      "X-Moa-Client-Proof": sessionStorage.getItem("moa-proof") || "",
+      "X-Moa-Client-Proof": proof(),
     },
   };
   if (body !== undefined) {
@@ -504,7 +520,7 @@ async function api(path, body) {
     );
   }
   if (res.status === 401) {
-    sessionStorage.removeItem("moa-proof");
+    forgetProof();
     location.replace("/login");
     throw new Error("다시 로그인해 주세요.");
   }
@@ -2015,7 +2031,7 @@ function securityPage() {
   const signout = button("이 브라우저에서 로그아웃", "btn ghost", () =>
     mutate(signout, async () => {
       await api("logout", {});
-      sessionStorage.removeItem("moa-proof");
+      forgetProof();
       location.replace("/login");
     }),
   );

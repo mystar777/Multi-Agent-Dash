@@ -13,10 +13,19 @@ import time
 from engine import Problem
 
 
+WEB_SECONDS = 90 * 24 * 3600  # web (ID/password) sign-ins last 90 days
+SESSION_SECONDS = 12 * 3600
+
+
+def _key(handle):
+    return hashlib.sha256(handle.encode("utf-8", "replace")).hexdigest()
+
+
 class Access:
-    def __init__(self, announce=print, clock=time.monotonic):
+    def __init__(self, announce=print, clock=time.time, store=None):
         self.lock = threading.RLock()
         self.now = clock
+        self.store = Path(store).expanduser() if store else None
         self.announce = announce
         self.local_code = ""
         self.local_until = 0
@@ -26,7 +35,32 @@ class Access:
         self.attempts = {}
         self.mobile_url = ""
         self.generation = 0
+        self._load()
         self.show_local_code()
+
+    def _load(self):
+        """Web sign-ins survive restarts; they are kept as hashes of the cookie."""
+        if not self.store or not self.store.exists():
+            return
+        try:
+            data = json.loads(self.store.read_text(encoding="utf-8"))
+        except ValueError:
+            return
+        now = self.now()
+        for key, info in data.items() if isinstance(data, dict) else []:
+            if isinstance(info, dict) and info.get("side") == "web" and info.get("until", 0) > now:
+                self.sessions[key] = info
+
+    def _save(self):
+        if not self.store:
+            return
+        web = {k: v for k, v in self.sessions.items() if v["side"] == "web"}
+        self.store.parent.mkdir(parents=True, exist_ok=True)
+        temp = self.store.with_suffix(".tmp")
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(web, handle)
+        os.replace(temp, self.store)
 
     def show_local_code(self):
         with self.lock:
@@ -41,6 +75,7 @@ class Access:
         self.sessions = {k: v for k, v in self.sessions.items() if v["until"] > now}
         if len(self.sessions) != previous:
             self.generation += 1
+            self._save()
         self.attempts = {k: v for k, v in self.attempts.items() if v[0] + 60 > now}
 
     def pair(self):
@@ -105,23 +140,25 @@ class Access:
             if len(self.sessions) >= 32:
                 raise Problem("활성 세션이 많습니다. 기존 기기를 해제하세요.", 409)
             handle = secrets.token_urlsafe(32)
-            self.sessions[handle] = {
+            self.sessions[_key(handle)] = {
                 "id": secrets.token_hex(10),
                 "side": side,
                 "proof": secrets.token_urlsafe(32),
                 "csrf": secrets.token_urlsafe(24),
-                "until": self.now() + 12 * 3600,
+                "until": self.now() + (WEB_SECONDS if side == "web" else SESSION_SECONDS),
                 "name": name.strip()[:60]
                 if isinstance(name, str) and name.strip()
                 else "연결된 기기",
             }
             self.generation += 1
+            if side == "web":
+                self._save()
             return handle
 
     def get(self, handle, side):
         with self.lock:
             self._prune()
-            info = self.sessions.get(handle)
+            info = self.sessions.get(_key(handle)) if isinstance(handle, str) else None
             if not info or info["side"] != side:
                 raise Problem("로그인이 필요합니다.", 401)
             return info.copy()
@@ -146,8 +183,9 @@ class Access:
 
     def logout(self, token):
         with self.lock:
-            if self.sessions.pop(token, None):
+            if self.sessions.pop(_key(token), None):
                 self.generation += 1
+                self._save()
 
 
 USER_NAME = re.compile(r"[A-Za-z0-9._-]{3,32}")

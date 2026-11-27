@@ -156,7 +156,7 @@ On macOS and Linux: `cp config.example.toml config.toml`.
 
 1. On the first visit you see **Create admin account**. Enter the **setup code** shown in the server terminal (or `journalctl -u <service>`), plus the **ID** and **password (12+ characters)** you want.
 2. The setup code is a one-time value that stops anyone who finds the address first from claiming the dashboard. It stops working once the account exists.
-3. After that you sign in with your ID and password. If you forget the password, run once with `--reset-account` and create it again.
+3. After that you sign in with your ID and password. A web sign-in **lasts 90 days** and survives new tabs and server restarts (signing out ends it at once). If you forget the password, run once with `--reset-account` and create it again.
 
 ---
 

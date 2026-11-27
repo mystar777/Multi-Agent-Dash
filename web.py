@@ -308,7 +308,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(
                 200,
                 {"ok": True, "proof": access.get(handle, self.server.side)["proof"]},
-                cookie=self.cookie(handle, 12 * 3600),
+                cookie=self.cookie(
+                    handle, 90 * 24 * 3600 if self.server.side == "web" else 12 * 3600
+                ),
             )
         sess = self.session()
         csrf = self.headers.get("X-CSRF-Token", "")
