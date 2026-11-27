@@ -49,16 +49,16 @@ def shell(index, command):
     return ld(index, "adb", "--command", "shell " + command)
 
 
-def screen(index):
+def screen(index, tag="ui"):
     # Pull the file instead of printing it: ldconsole re-encodes console output.
     # A dump taken while the app is still animating can fail, so retry briefly.
-    local = os.path.join(tempfile.gettempdir(), f"moa-pickle-{index}.xml")
+    local = os.path.join(tempfile.gettempdir(), f"moa-pickle-{index}-{tag}.xml")
     root = None
     for attempt in range(4):
         if os.path.exists(local):
             os.remove(local)
-        shell(index, "uiautomator dump /sdcard/moa-ui.xml")
-        ld(index, "adb", "--command", f"pull /sdcard/moa-ui.xml {local}")
+        shell(index, f"uiautomator dump /sdcard/moa-{tag}.xml")
+        ld(index, "adb", "--command", f"pull /sdcard/moa-{tag}.xml {local}")
         try:
             with open(local, "rb") as handle:
                 root = ET.fromstring(handle.read())
@@ -178,14 +178,50 @@ def ask(index, prompt, wait):
     raise RuntimeError("no reply from Pickle within the time limit")
 
 
+def transcript(index):
+    """Messages visible in Pickle's chat right now, without touching the screen.
+
+    Returns [] when Pickle's chat is not in front (nothing is switched for this).
+    """
+    nodes = screen(index, tag="sync")
+    box = editor(nodes)
+    if not box or not any(n["desc"] == "채팅" for n in nodes):
+        return None
+    items = []
+    for n in sorted(nodes, key=lambda n: n["y1"]):
+        text = n["text"].strip()
+        if not text or not n["cls"].endswith("TextView") or n["y2"] > box["y1"]:
+            continue
+        if n["x1"] < 150 or n["y1"] < 40:
+            continue
+        width, centre = n["x2"] - n["x1"], (n["x1"] + n["x2"]) // 2
+        if 800 <= centre <= 1120 and width < 420:
+            continue  # date, time stamp, profile name
+        if text == "초대":
+            continue
+        role = "user" if n["x1"] >= 1000 else "agent"
+        if items and items[-1]["role"] == role and n["y1"] - items[-1]["bottom"] < 60:
+            items[-1]["text"] += "\n" + text
+        else:
+            items.append({"role": role, "text": text})
+        items[-1]["bottom"] = n["y2"]
+    return [{"role": i["role"], "text": i["text"][:1000]} for i in items]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--index", type=int, required=True, help="LDPlayer instance index")
     parser.add_argument("--inspect", action="store_true", help="print on-screen elements")
     parser.add_argument("--wait", type=int, default=360)
+    parser.add_argument("--transcript", action="store_true", help="print visible chat as JSON")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.transcript:
+        import json
+
+        print(json.dumps(transcript(args.index), ensure_ascii=False))
+        return
     if args.inspect:
         for n in screen(args.index):
             if n["text"] or n["desc"]:
