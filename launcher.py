@@ -109,6 +109,12 @@ def main():
     )
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument(
+        "--code-file",
+        type=Path,
+        help="로그인·설정 코드를 이 파일에도 기록 (창 없이 실행할 때)",
+    )
+    parser.add_argument("--log", type=Path, help="출력을 이 파일에 기록 (창 없이 실행할 때)")
+    parser.add_argument(
         "--vault", action="store_true", help="암호화된 보관함에 대화 및 키를 저장"
     )
     parser.add_argument(
@@ -153,6 +159,22 @@ def main():
     parser.add_argument("--tls-cert", type=Path, help="TLS 인증서 체인 PEM")
     parser.add_argument("--tls-key", type=Path, help="TLS 개인키 PEM")
     args = parser.parse_args()
+    if args.log:
+        sys.stdout = sys.stderr = open(args.log, "a", encoding="utf-8", buffering=1)
+
+    def announce(msg):
+        print(msg, flush=True)
+        if args.code_file and "코드" in msg:
+            # Background installs have no terminal: keep the newest codes in a file.
+            lines = []
+            if args.code_file.exists():
+                lines = [
+                    x for x in args.code_file.read_text(encoding="utf-8").splitlines()
+                    if x.split("  ")[0] != msg.split("  ")[0]
+                ]
+            args.code_file.parent.mkdir(parents=True, exist_ok=True)
+            args.code_file.write_text("\n".join(lines + [msg]) + "\n", encoding="utf-8")
+
     desk = None
     servers, threads = [], []
     try:
@@ -200,7 +222,7 @@ def main():
             vault.close()
             raise
         access = Access(
-            announce=lambda msg: print(msg, flush=True),
+            announce=announce,
             store=account_path.parent / "sessions.json",
         )
         local = make_server(("127.0.0.1", args.port), desk, access)
@@ -224,7 +246,7 @@ def main():
             print(f"모바일 TLS 주소  {remote.origin}  (로컬 보안 메뉴에서 기기 연결)")
         if web:
             bind, name, context = web
-            account = Account(account_path, announce=lambda msg: print(msg, flush=True))
+            account = Account(account_path, announce=announce)
             public = make_server(
                 (bind, args.web_port),
                 desk,
