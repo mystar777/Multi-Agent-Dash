@@ -23,6 +23,9 @@ function codeLogin(mode) {
     $("device").hidden = false;
     $("guide").textContent =
       "데스크톱의 보안 메뉴에서 발급한 기기 연결 코드를 입력하세요.";
+  } else {
+    $("guide").textContent =
+      "실행 터미널에 표시된 일회용 코드를 입력하세요. 설치 마법사로 설치했다면 바탕화면의 '모아 로그인 코드'를 열면 보입니다.";
   }
   $("code").focus();
   $("signin").addEventListener("submit", async (event) => {

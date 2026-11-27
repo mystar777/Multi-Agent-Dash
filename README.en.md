@@ -16,6 +16,43 @@ A control tower for **AI agents that each run on their own** across your PCs and
 
 ---
 
+## Quick install (one command)
+
+No development experience needed: one line starts the installer. Install [Git](https://git-scm.com/downloads) and [Python 3.11+](https://www.python.org/downloads/) first.
+
+**Windows (PowerShell or Command Prompt)**
+
+```powershell
+git clone https://github.com/mystar777/Multi-Agent-Dash.git; cd Multi-Agent-Dash; .\install.cmd
+```
+
+**Linux / macOS (as root on a server)**
+
+```sh
+git clone https://github.com/mystar777/Multi-Agent-Dash.git && cd Multi-Agent-Dash && sudo ./install.sh
+```
+
+The installer asks a few questions and does the rest.
+
+| Step | Choice | What it does |
+| --- | --- | --- |
+| 1. Language | 한국어 / English | Prompts and generated names in that language |
+| 2. Role | **Everything on this PC** (simplest) / **Dashboard on a server** / **Bridge only** | Writes the dashboard and bridge settings and registers the bridge token itself |
+| 3. Domain (server) | Yes / No: free `sslip.io` address from the server IP / No: this computer only | Sets up the nginx site and a Let's Encrypt certificate when nginx is present; Caddy is supported too |
+| 4. Encrypted storage | Yes / No | Chats and settings survive restarts (the password is generated and kept in an owner-only file) |
+| 5. Agents | Register each one found | **Counts your LDPlayer instances** and registers each one with Pickle (instructions, chat sync and usage), and detects Grok Bot, Codex, Hermes, Ollama and OpenClaw |
+| 6. Autostart | Yes / No | Registers with Windows Task Scheduler (no windows) or Linux systemd and starts it |
+
+At the end it shows the address and how to sign in. For **Everything on this PC**, open `http://127.0.0.1:8765/` and use the code from the **Moa sign-in code** shortcut on the desktop. For a server with a domain, open `https://your-domain/` and create the admin account (the setup code is in the file the installer names).
+
+- **Bridge only**: add a bridge in the other dashboard first to get a token ([8-1](#8-1-add-a-bridge-in-the-dashboard)), then give the installer the dashboard address and token.
+- To instruct Pickle, turn on **Settings → Other → ADB debugging → Open local connection** in each LDPlayer.
+- Update: run `git pull` in the install folder, then run `install.cmd` (or `./install.sh`) again.
+
+The chapters below explain each part step by step.
+
+---
+
 ## Contents
 
 1. [Requirements](#1-requirements)
@@ -828,6 +865,7 @@ Make sure no API key, gateway token, sign-in code, pairing code, vault password 
 
 | File | Purpose |
 | --- | --- |
+| `setup.py`, `install.cmd`, `install.sh` | Installer wizard (one-line install) |
 | `launcher.py`, `start-windows.cmd` | Start-up, local port, optional TLS and vault |
 | `engine.py` | Profiles, conversations, parallel runs, per-step approval |
 | `providers.py` | Per-provider request mapping, destination checks, response handling |

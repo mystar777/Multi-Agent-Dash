@@ -16,6 +16,43 @@
 
 ---
 
+## 빠른 설치 (명령 한 줄)
+
+개발을 몰라도 아래 한 줄이면 설치 마법사가 시작됩니다. [Git](https://git-scm.com/downloads)과 [Python 3.11 이상](https://www.python.org/downloads/)만 먼저 설치해 두세요.
+
+**Windows (PowerShell 또는 명령 프롬프트)**
+
+```powershell
+git clone https://github.com/mystar777/Multi-Agent-Dash.git; cd Multi-Agent-Dash; .\install.cmd
+```
+
+**Linux / macOS (서버는 root로)**
+
+```sh
+git clone https://github.com/mystar777/Multi-Agent-Dash.git && cd Multi-Agent-Dash && sudo ./install.sh
+```
+
+마법사는 다음을 차례로 묻고 나머지는 알아서 합니다.
+
+| 단계 | 선택 | 마법사가 하는 일 |
+| --- | --- | --- |
+| 1. 언어 | 한국어 / English | 이후 안내와 생성되는 이름을 그 언어로 |
+| 2. 설치 방식 | **이 PC에 모두** (가장 간단) / **서버에 대시보드** / **브리지만** | 대시보드·브리지 설정 파일 생성, 브리지 토큰 자동 등록 |
+| 3. 도메인 (서버일 때) | 있음 / 없음(서버 IP로 무료 `sslip.io` 주소) / 없음(이 컴퓨터 안에서만) | nginx가 있으면 사이트와 Let's Encrypt 인증서 자동 설정, Caddy도 지원 |
+| 4. 암호화 저장 | 예 / 아니오 | 재시작해도 대화·설정 유지 (암호는 자동 생성해 본인만 읽을 수 있는 파일에 보관) |
+| 5. 에이전트 | 찾은 것마다 등록 여부 | **LDPlayer 인스턴스 수를 자동으로 세고** 피클이 설치된 인스턴스마다 등록(지시·대화 동기화·사용량 포함), Grok Bot, Codex, Hermes, Ollama, OpenClaw 자동 감지 |
+| 6. 자동 실행 | 예 / 아니오 | Windows 작업 스케줄러(창 없음) 또는 Linux systemd에 등록하고 바로 실행 |
+
+끝나면 열 주소와 로그인 방법이 표시됩니다. **이 PC에 모두** 설치했다면 브라우저에서 `http://127.0.0.1:8765/`를 열고, 바탕화면의 **모아 로그인 코드**를 열어 코드를 입력합니다. 서버에 도메인으로 설치했다면 `https://도메인/`에서 관리자 계정을 만듭니다(설정 코드는 마법사가 알려 준 파일에 있습니다).
+
+- **브리지만**: 다른 곳의 대시보드에서 먼저 브리지를 추가해 토큰을 받은 뒤([8-1](#8-1-대시보드에서-브리지-추가)), 마법사에 대시보드 주소와 토큰을 입력합니다.
+- 피클에 지시를 보내려면 각 LDPlayer에서 **설정 → 기타 → ADB 디버깅 → 로컬 연결 열기**를 켜 둡니다.
+- 업데이트: 설치 폴더에서 `git pull` 후 `install.cmd`(또는 `./install.sh`)를 다시 실행합니다.
+
+아래는 직접 하나씩 설정하는 방법입니다.
+
+---
+
 ## 목차
 
 1. [준비물](#1-준비물)
@@ -830,6 +867,7 @@ API 키, 게이트웨이 토큰, 브리지 토큰, 설정 코드·로그인 코�
 
 | 파일 | 용도 |
 | --- | --- |
+| `setup.py`, `install.cmd`, `install.sh` | 설치 마법사 (한 줄 설치) |
 | `launcher.py`, `start-windows.cmd` | 시작, 로컬 포트, 선택형 TLS 및 보관함 |
 | `engine.py` | 프로필, 대화, 병렬 처리, 단계별 승인 |
 | `providers.py` | 제공사별 요청 변환, 목적지 검증, 응답 처리 |

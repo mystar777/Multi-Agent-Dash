@@ -78,6 +78,8 @@
     "작업을 열어 입력 내용과 에이전트별 답변을 확인하세요.":
       "Open a run to see its input and each agent's answer.",
     "편집": "Edit",
+    "실행 터미널에 표시된 일회용 코드를 입력하세요. 설치 마법사로 설치했다면 바탕화면의 '모아 로그인 코드'를 열면 보입니다.":
+      "Enter the one-time code shown in the terminal. If you used the installer, open the 'Moa sign-in code' shortcut on the desktop.",
     "Codex 주간": "Codex weekly",
     "피클 일일": "Pickle daily",
     "Codex 5시간": "Codex 5-hour",

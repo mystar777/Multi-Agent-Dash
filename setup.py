@@ -408,6 +408,8 @@ def main():
         vault = confirm("vault", t("vault_q"), True)
         print("\n" + t("writing"))
         data.mkdir(parents=True, exist_ok=True)
+        if not WINDOWS:
+            os.chmod(data, 0o700)  # the vault needs a private folder
         argv = [*(py_gui if WINDOWS else py), "-X", "utf8", str(install / "launcher.py"), "--no-browser",
                 "--port", str(port), "--account-file", str(data / "account.json"),
                 "--code-file", str(code_file), "--log", str(data / "dashboard.log")]
