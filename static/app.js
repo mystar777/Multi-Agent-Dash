@@ -353,6 +353,20 @@ function renameButton(m, a) {
   b.disabled = !isLocal();
   return b;
 }
+function appTalk(a) {
+  const talk = a.transcript || [];
+  if (!talk.length) return null;
+  const box = el("details", "app-talk");
+  box.open = true;
+  box.dataset.step = "talk-" + a.id;
+  box.dataset.state = "talk";
+  box.append(el("summary", "", "앱 대화 (앱 화면에서 동기화)"));
+  const list = el("div", "talk-list");
+  for (const m of talk)
+    list.append(group("row " + (m.role === "user" ? "me" : "them"), bubble(m.role === "user" ? "me" : "them", m.text)));
+  box.append(list);
+  return box;
+}
 function statusPanel(m, a, openActivity) {
   const panel = el("section", "status-panel");
   panel.append(
@@ -374,6 +388,8 @@ function statusPanel(m, a, openActivity) {
     el("pre", "mono", lines.length ? lines.join("\n") : "보고된 활동이 없습니다."),
   );
   panel.append(details);
+  const talk = appTalk(a);
+  if (talk) panel.append(talk);
   return panel;
 }
 function when(value) {

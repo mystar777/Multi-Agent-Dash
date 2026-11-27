@@ -557,6 +557,7 @@ Restart=on-failure
 | `start` / `stop` / `restart` | 버튼을 눌렀을 때 실행할 명령 (서비스는 자동) | `["ldconsole.exe","launch","--index","1"]` |
 | `controls` | 보여 줄 버튼 제한 | `["start","stop"]` |
 | `type` | `http` 또는 `command`: **지시를 받을 수 있는** 에이전트 | 아래 표 |
+| `transcript` / `transcript_every` | 앱 자체 대화를 읽어 오는 명령(JSON 출력)과 주기(초) | 피클 예시 참고 |
 
 | `type` | 언제 | 주요 항목 |
 | --- | --- | --- |
@@ -618,8 +619,12 @@ Restart=always
   "stop":  ["D:/LDPlayer/LDPlayer14/ldconsole.exe", "quit", "--index", "1"],
   "type": "command", "input": "stdin", "timeout": 420,
   "command": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1"],
+  "transcript": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1", "--transcript"],
+  "transcript_every": 30,
   "cwd": "C:/moa-bridge" }
 ```
+
+`transcript`를 넣으면 브리지가 30초마다 피클 채팅 화면을 **읽기만** 해서(화면을 누르거나 바꾸지 않음) 피클 앱에서 직접 나눈 대화도 대시보드 에이전트 화면의 **앱 대화**에 보여 줍니다. 피클 채팅이 앞에 떠 있지 않으면 마지막으로 읽은 대화를 그대로 보여 줍니다.
 
 화면을 읽는 방식이라 피클 앱 화면 구조가 바뀌면 스크립트를 고쳐야 할 수 있습니다. `python integrations/pickle_ldplayer.py --index 1 --inspect`로 화면 요소를 확인할 수 있습니다.
 

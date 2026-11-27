@@ -163,6 +163,7 @@ class Bridges:
                             "state": report.get("state", "unknown") if online else "unknown",
                             "detail": report.get("detail", ""),
                             "activity": report.get("activity", []),
+                            "transcript": report.get("transcript", []),
                             "updated": report.get("at", ""),
                         }
                     )
@@ -244,16 +245,30 @@ class Bridges:
                 lines = value.get("activity") if isinstance(value.get("activity"), list) else []
                 activity = [str(x)[:300] for x in lines[-20:]]
                 previous = current.get(key, {})
+                talk = value.get("transcript")
+                if isinstance(talk, list):
+                    transcript = [
+                        {"role": m["role"], "text": m["text"][:1000]}
+                        for m in talk[-60:]
+                        if isinstance(m, dict)
+                        and m.get("role") in ("user", "agent")
+                        and isinstance(m.get("text"), str)
+                        and m["text"].strip()
+                    ]
+                else:  # not readable right now (app not in front): keep the last one
+                    transcript = previous.get("transcript", [])
                 if (
                     previous.get("state") != state
                     or previous.get("activity") != activity
                     or previous.get("detail") != detail[:200]
+                    or previous.get("transcript", []) != transcript
                 ):
                     changed = True
                 current[key] = {
                     "state": state,
                     "detail": detail[:200],
                     "activity": activity,
+                    "transcript": transcript,
                     "at": stamp,
                 }
             if changed:

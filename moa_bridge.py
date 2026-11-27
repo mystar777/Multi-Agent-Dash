@@ -341,6 +341,35 @@ class Client:
             raise RuntimeError(f"HTTP {exc.code} {message}".strip()) from None
 
 
+_TRANSCRIPT_AT = {}
+
+
+def read_transcript(ident, agent):
+    """Run the agent's "transcript" command (at most every transcript_every s).
+
+    It prints a JSON list of {"role": "user"|"agent", "text"} for the app's own
+    conversation, or null when it can't be read right now.
+    """
+    command = agent.get("transcript")
+    if not command:
+        return "skip"
+    every = agent.get("transcript_every", 30)
+    if time.monotonic() - _TRANSCRIPT_AT.get(ident, -1e9) < every:
+        return "skip"
+    _TRANSCRIPT_AT[ident] = time.monotonic()
+    try:
+        done = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            cwd=agent.get("cwd") or None, timeout=60,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+            **NO_WINDOW,
+        )
+        value = json.loads(done.stdout.strip() or "null")
+        return value if isinstance(value, list) else None
+    except Exception:
+        return None
+
+
 def snapshot(agents):
     report = {}
     for ident, agent in agents.items():
@@ -349,6 +378,9 @@ def snapshot(agents):
         except Exception as exc:
             state, detail, activity = "unknown", f"{type(exc).__name__}: {exc}"[:200], []
         report[ident] = {"state": state, "detail": detail, "activity": activity}
+        talk = read_transcript(ident, agent)
+        if talk != "skip":
+            report[ident]["transcript"] = talk
     return report
 
 

@@ -253,6 +253,16 @@ class BridgeTests(unittest.TestCase):
         self.bridges.rename("pc", "bot", "")
         self.assertEqual(self.bridges.public()[0]["agents"][0]["name"], "Config name")
 
+    def test_transcript_is_kept_when_unreadable(self):
+        token = self.bridges.create("pc", "PC")
+        ident = self.bridges.authenticate("Bearer " + token)
+        self.bridges.hello(ident, [{"id": "pickle", "name": "Pickle"}])
+        talk = [{"role": "user", "text": "hi"}, {"role": "agent", "text": "hello"}, {"role": "x", "text": "no"}]
+        self.bridges.report(ident, {"pickle": {"state": "running", "transcript": talk}})
+        self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], talk[:2])
+        self.bridges.report(ident, {"pickle": {"state": "running", "transcript": None}})
+        self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], talk[:2])
+
     def test_prompt_text(self):
         self.assertEqual(
             moa_bridge.prompt_text([{"role": "user", "content": "hi"}]), "hi"

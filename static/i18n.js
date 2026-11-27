@@ -78,6 +78,7 @@
     "작업을 열어 입력 내용과 에이전트별 답변을 확인하세요.":
       "Open a run to see its input and each agent's answer.",
     "편집": "Edit",
+    "앱 대화 (앱 화면에서 동기화)": "App conversation (synced from the app screen)",
     "숨기기": "Hide",
     "보이기": "Show",
     "숨긴 항목 감추기": "Hide hidden items",

@@ -555,6 +555,7 @@ Every 15 seconds the bridge reports each agent's state and recent activity, and 
 | `start` / `stop` / `restart` | Command for each button (automatic for services) | `["ldconsole.exe","launch","--index","1"]` |
 | `controls` | Limit which buttons are offered | `["start","stop"]` |
 | `type` | `http` or `command`: the agent **can take instructions** | see below |
+| `transcript` / `transcript_every` | Command that prints the app's own conversation as JSON, and how often (s) | see the Pickle example |
 
 | `type` | When | Main fields |
 | --- | --- | --- |
@@ -616,8 +617,12 @@ Apps without an official API are registered as `command` agents using the adapte
   "stop":  ["D:/LDPlayer/LDPlayer14/ldconsole.exe", "quit", "--index", "1"],
   "type": "command", "input": "stdin", "timeout": 420,
   "command": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1"],
+  "transcript": ["py", "-3", "-X", "utf8", "integrations/pickle_ldplayer.py", "--index", "1", "--transcript"],
+  "transcript_every": 30,
   "cwd": "C:/moa-bridge" }
 ```
+
+With `transcript`, the bridge **reads** Pickle's chat screen every 30 seconds (it never taps or switches anything) and shows conversations you had in the Pickle app itself under **App conversation** on the agent's page. When the Pickle chat is not in front, the last one read stays.
 
 It reads the screen, so a Pickle update that changes its layout may need a script fix. `python integrations/pickle_ldplayer.py --index 1 --inspect` lists what is on screen.
 
