@@ -78,6 +78,10 @@
     "작업을 열어 입력 내용과 에이전트별 답변을 확인하세요.":
       "Open a run to see its input and each agent's answer.",
     "편집": "Edit",
+    "앱 대화": "App conversation",
+    "대시보드에서 보낸 지시": "Sent from the dashboard",
+    "피클 앱의 대화를 화면에서 읽어 와 보여 줍니다. 대시보드에서 보낸 지시도 여기에 함께 나타납니다.":
+      "This is the Pickle app's own conversation, read from its screen. Instructions sent from the dashboard appear here too.",
     "실행 터미널에 표시된 일회용 코드를 입력하세요. 설치 마법사로 설치했다면 바탕화면의 '모아 로그인 코드'를 열면 보입니다.":
       "Enter the one-time code shown in the terminal. If you used the installer, open the 'Moa sign-in code' shortcut on the desktop.",
     "Codex 주간": "Codex weekly",

@@ -34,6 +34,28 @@ def _digest(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
+def _same(a, b):
+    """Same message, allowing for a reply that was still being written."""
+    return a["role"] == b["role"] and (
+        a["text"] == b["text"] or a["text"].startswith(b["text"]) or b["text"].startswith(a["text"])
+    )
+
+
+def merge_talk(history, screen, limit=300):
+    """Grow the app conversation from what is visible on screen right now.
+
+    The screen shows only the last few messages, so keep everything seen before
+    and append what is new, joining at the longest overlap.
+    """
+    if not screen:
+        return history
+    for k in range(min(len(history), len(screen)), 0, -1):
+        if all(_same(h, s) for h, s in zip(history[-k:], screen[:k])):
+            return (history[:-k] + screen)[-limit:]
+    tail = [s for s in screen if not any(_same(s, h) for h in history[-len(screen) * 2:])]
+    return (history + tail)[-limit:]
+
+
 class Bridges:
     def __init__(self, path=None, clock=time.monotonic):
         self.path = Path(path).expanduser() if path else None
@@ -45,6 +67,13 @@ class Bridges:
         self.queues = {}
         self.jobs = {}
         self.status = {}
+        self.talk_path = self.path.with_name("talk.json") if self.path else None
+        self.saved_talk = {}
+        if self.talk_path and self.talk_path.exists():
+            try:
+                self.saved_talk = json.loads(self.talk_path.read_text(encoding="utf-8"))
+            except ValueError:
+                self.saved_talk = {}
         self.aliases = {}
         self.failures = []
         self.generation = 0
@@ -246,9 +275,11 @@ class Bridges:
                 lines = value.get("activity") if isinstance(value.get("activity"), list) else []
                 activity = [str(x)[:300] for x in lines[-20:]]
                 previous = current.get(key, {})
+                if "transcript" not in previous:
+                    previous = {**previous, "transcript": self.saved_talk.get(f"{ident}~{key}", [])}
                 talk = value.get("transcript")
                 if isinstance(talk, list):
-                    transcript = [
+                    screen = [
                         {"role": m["role"], "text": m["text"][:1000]}
                         for m in talk[-60:]
                         if isinstance(m, dict)
@@ -256,6 +287,7 @@ class Bridges:
                         and isinstance(m.get("text"), str)
                         and m["text"].strip()
                     ]
+                    transcript = merge_talk(previous.get("transcript", []), screen)
                 else:  # not readable right now (app not in front): keep the last one
                     transcript = previous.get("transcript", [])
                 raw_usage = value.get("usage")
@@ -288,6 +320,19 @@ class Bridges:
                 }
             if changed:
                 self._changed()
+                self._save_talk(ident)
+
+    def _save_talk(self, ident):
+        if not self.talk_path:
+            return
+        for key, report in self.status.get(ident, {}).items():
+            if report.get("transcript"):
+                self.saved_talk[f"{ident}~{key}"] = report["transcript"]
+        temp = self.talk_path.with_suffix(".tmp")
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(self.saved_talk, handle, ensure_ascii=False)
+        os.replace(temp, self.talk_path)
 
     def poll(self, ident, wait=POLL_SECONDS):
         deadline = self.now() + wait

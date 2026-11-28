@@ -1922,3 +1922,17 @@ details.app-talk summary {
     font-size: 16px !important;
   }
 }
+
+.talk-tabs-wrap {
+  width: min(780px, calc(100% - 48px));
+  margin: 12px auto 0;
+}
+.talk-tabs {
+  margin: 0;
+}
+.sync-note {
+  text-align: center;
+  color: var(--faint);
+  font-size: 11.5px;
+  margin: 0 0 6px;
+}

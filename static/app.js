@@ -387,7 +387,8 @@ function appTalk(a) {
   box.append(list);
   return box;
 }
-function statusPanel(m, a, openActivity) {
+const talkView = new Map();
+function statusPanel(m, a, openActivity, withTalk = true) {
   const panel = el("section", "status-panel");
   panel.append(
     group(
@@ -409,7 +410,7 @@ function statusPanel(m, a, openActivity) {
     el("pre", "mono", lines.length ? lines.join("\n") : "보고된 활동이 없습니다."),
   );
   panel.append(details);
-  const talk = appTalk(a);
+  const talk = withTalk ? appTalk(a) : null;
   if (talk) panel.append(talk);
   return panel;
 }
@@ -1054,8 +1055,48 @@ function chatPage(id) {
   );
   const stream = el("div", "stream");
   const runs = agentRuns(p.id);
+  const appMessages = linked?.a.transcript || [];
+  const view = appMessages.length ? talkView.get(p.id) || "app" : "desk";
+  let tabs = null;
+  if (appMessages.length) {
+    tabs = el("div", "segment talk-tabs");
+    for (const [id, label] of [["app", "앱 대화"], ["desk", "대시보드에서 보낸 지시"]]) {
+      const b = button(label, view === id ? "active" : "", () => {
+        talkView.set(p.id, id);
+        render();
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+      b.setAttribute("aria-pressed", String(view === id));
+      tabs.append(b);
+    }
+  }
+  if (view === "app") {
+    stream.append(
+      el("p", "sync-note", "피클 앱의 대화를 화면에서 읽어 와 보여 줍니다. 대시보드에서 보낸 지시도 여기에 함께 나타납니다."),
+    );
+    for (const m of appMessages)
+      stream.append(
+        group(
+          "row " + (m.role === "user" ? "me" : "them"),
+          m.role === "user" ? null : avatar(p, "xs"),
+          bubble(m.role === "user" ? "me" : "them", m.text),
+        ),
+      );
+    const pending = runs.filter((r) => ["pending", "running"].includes(r.steps[0].status));
+    for (const run of pending) {
+      const s = run.steps[0];
+      stream.append(group("row me", bubble("me", run.prompt)));
+      const line = group("row them", avatar(p, "xs"));
+      line.append(
+        s.status === "pending"
+          ? approvalCard(run, s, p)
+          : group("working", el("span", "spinner"), el("span", "", "응답 작성 중…")),
+      );
+      stream.append(line);
+    }
+  }
   let previous = null;
-  for (const run of runs) {
+  for (const run of view === "app" ? [] : runs) {
     const date = when(run.created_at);
     if (date && (!previous || date - previous > 30 * 60 * 1000))
       stream.append(divider(timeText(run.created_at)));
@@ -1085,7 +1126,7 @@ function chatPage(id) {
         ),
       );
   }
-  if (!runs.length)
+  if (!runs.length && view !== "app")
     stream.append(
       group(
         "chat-empty",
@@ -1153,7 +1194,14 @@ function chatPage(id) {
     ),
   );
   main.append(
-    group("chat", head, linked ? statusPanel(linked.m, linked.a, false) : null, stream, composer),
+    group(
+      "chat",
+      head,
+      linked ? statusPanel(linked.m, linked.a, false, false) : null,
+      tabs ? group("talk-tabs-wrap", tabs) : null,
+      stream,
+      composer,
+    ),
   );
   requestAnimationFrame(fit);
 }

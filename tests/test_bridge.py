@@ -263,6 +263,20 @@ class BridgeTests(unittest.TestCase):
         self.bridges.report(ident, {"pickle": {"state": "running", "transcript": None}})
         self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], talk[:2])
 
+    def test_app_conversation_grows_and_survives_restart(self):
+        token = self.bridges.create("pc", "PC")
+        ident = self.bridges.authenticate("Bearer " + token)
+        self.bridges.hello(ident, [{"id": "pickle", "name": "Pickle"}])
+        a, b, c = ({"role": r, "text": t} for r, t in (("agent", "a"), ("user", "b"), ("agent", "c")))
+        self.bridges.report(ident, {"pickle": {"state": "running", "transcript": [a, b]}})
+        self.bridges.report(ident, {"pickle": {"state": "running", "transcript": [b, c]}})
+        self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], [a, b, c])
+        again = Bridges(self.path)
+        again.authenticate("Bearer " + token)
+        again.hello(ident, [{"id": "pickle", "name": "Pickle"}])
+        again.report(ident, {"pickle": {"state": "running", "transcript": [c]}})
+        self.assertEqual(again.public()[0]["agents"][0]["transcript"], [a, b, c])
+
     def test_prompt_text(self):
         self.assertEqual(
             moa_bridge.prompt_text([{"role": "user", "content": "hi"}]), "hi"

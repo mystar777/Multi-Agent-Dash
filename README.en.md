@@ -661,7 +661,7 @@ Apps without an official API are registered as `command` agents using the adapte
   "cwd": "C:/moa-bridge" }
 ```
 
-With `usage`, every 10 minutes it briefly opens the "나의 피클" (My Pickle) tab to read the **daily usage limit** and returns to the chat tab at once; it skips this while an instruction is in progress. With `transcript`, the bridge **reads** Pickle's chat screen every 30 seconds (it never taps or switches anything) and shows conversations you had in the Pickle app itself under **App conversation** on the agent's page. When the Pickle chat is not in front, the last one read stays.
+With `usage`, every 10 minutes it briefly opens the "나의 피클" (My Pickle) tab to read the **daily usage limit** and returns to the chat tab at once; it skips this while an instruction is in progress. With `transcript`, the bridge **reads** Pickle's chat screen every 30 seconds (it never taps or switches anything) and shows the Pickle app's own conversation in the **App conversation** tab of the chat. It reads the few messages on screen and joins them, so everything after sync started keeps accumulating (up to 300 messages) and survives dashboard restarts. The **Sent from the dashboard** tab shows only dashboard instructions.
 
 It reads the screen, so a Pickle update that changes its layout may need a script fix. `python integrations/pickle_ldplayer.py --index 1 --inspect` lists what is on screen.
 
