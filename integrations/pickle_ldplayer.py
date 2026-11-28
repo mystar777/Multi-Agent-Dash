@@ -83,6 +83,38 @@ def screen(index, tag="ui"):
     return nodes
 
 
+def instance_name(index):
+    out = subprocess.run(
+        [LDCONSOLE, "list2"], capture_output=True, text=True, encoding="utf-8",
+        errors="replace", timeout=30, creationflags=0x08000000 if os.name == "nt" else 0,
+    ).stdout
+    for line in out.splitlines():
+        parts = line.split(",")
+        if len(parts) > 1 and parts[0].strip() == str(index):
+            return parts[1].strip()
+    return None
+
+
+def type_text(index, text):
+    """Type with LDPlayer's own input (Korean works).
+
+    `action --index 0` is ignored by ldconsole, so address the instance by name
+    and fall back to the index.
+    """
+    name = instance_name(index)
+    if name:
+        subprocess.run(
+            [LDCONSOLE, "action", "--name", name, "--key", "call.input", "--value", text],
+            capture_output=True, timeout=60,
+            creationflags=0x08000000 if os.name == "nt" else 0,
+        )
+        time.sleep(0.8)
+        box = editor(screen(index))
+        if box and box["text"].strip():
+            return
+    ld(index, "action", "--key", "call.input", "--value", text)
+
+
 def editor(nodes):
     return next((n for n in nodes if n["cls"].endswith("EditText")), None)
 
@@ -182,7 +214,7 @@ def _ask(index, prompt, wait):
     before = set(agent_texts(nodes, box))
     shell(index, f"input tap {box['x']} {box['y']}")
     time.sleep(0.5)
-    ld(index, "action", "--key", "call.input", "--value", prompt)
+    type_text(index, prompt)
     time.sleep(0.8)
     nodes = screen(index)
     send = next((n for n in nodes if n["desc"] == "보내기"), None)
