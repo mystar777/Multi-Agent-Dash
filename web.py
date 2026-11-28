@@ -190,7 +190,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def cookie(self, value, lifetime):
         flags = "; Secure" if self.server.side != "local" else ""
-        return f"{COOKIE[self.server.side]}={value}; HttpOnly; SameSite=Strict; Path=/; Max-Age={lifetime}{flags}"
+        # Lax for the web listener: opening the site from a link in another app
+        # must still send the cookie. Writes stay protected by the Origin check,
+        # the CSRF token and the per-tab proof header.
+        same_site = "Lax" if self.server.side == "web" else "Strict"
+        return (
+            f"{COOKIE[self.server.side]}={value}; HttpOnly; SameSite={same_site}; "
+            f"Path=/; Max-Age={lifetime}{flags}"
+        )
 
     def read(self):
         self.check(False)
@@ -223,7 +230,13 @@ class Handler(BaseHTTPRequestHandler):
                 if getattr(self.server, "prefs", None)
                 else {"order": [], "look": {}, "hidden": []},
             )
-            return self.reply(200, state)
+            # Sliding web sign-in: every visit renews it for another 90 days.
+            renew = (
+                self.cookie(self.token(), 90 * 24 * 3600)
+                if self.server.side == "web"
+                else None
+            )
+            return self.reply(200, state, cookie=renew)
         if self.path not in FILES:
             raise Problem("페이지를 찾지 못했습니다.", 404)
         filename, media = FILES[self.path]

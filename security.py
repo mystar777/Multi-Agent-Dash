@@ -161,6 +161,9 @@ class Access:
             info = self.sessions.get(_key(handle)) if isinstance(handle, str) else None
             if not info or info["side"] != side:
                 raise Problem("로그인이 필요합니다.", 401)
+            if side == "web" and info["until"] - self.now() < WEB_SECONDS - 24 * 3600:
+                info["until"] = self.now() + WEB_SECONDS  # renewed at most once a day
+                self._save()
             return info.copy()
 
     def devices(self):
