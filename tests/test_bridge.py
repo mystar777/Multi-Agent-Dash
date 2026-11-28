@@ -259,9 +259,10 @@ class BridgeTests(unittest.TestCase):
         self.bridges.hello(ident, [{"id": "pickle", "name": "Pickle"}])
         talk = [{"role": "user", "text": "hi"}, {"role": "agent", "text": "hello"}, {"role": "x", "text": "no"}]
         self.bridges.report(ident, {"pickle": {"state": "running", "transcript": talk}})
-        self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], talk[:2])
+        plain = lambda t: [{"role": m["role"], "text": m["text"]} for m in t]
+        self.assertEqual(plain(self.bridges.public()[0]["agents"][0]["transcript"]), talk[:2])
         self.bridges.report(ident, {"pickle": {"state": "running", "transcript": None}})
-        self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], talk[:2])
+        self.assertEqual(plain(self.bridges.public()[0]["agents"][0]["transcript"]), talk[:2])
 
     def test_app_conversation_grows_and_survives_restart(self):
         token = self.bridges.create("pc", "PC")
@@ -270,12 +271,13 @@ class BridgeTests(unittest.TestCase):
         a, b, c = ({"role": r, "text": t} for r, t in (("agent", "a"), ("user", "b"), ("agent", "c")))
         self.bridges.report(ident, {"pickle": {"state": "running", "transcript": [a, b]}})
         self.bridges.report(ident, {"pickle": {"state": "running", "transcript": [b, c]}})
-        self.assertEqual(self.bridges.public()[0]["agents"][0]["transcript"], [a, b, c])
+        plain = lambda t: [{"role": m["role"], "text": m["text"]} for m in t]
+        self.assertEqual(plain(self.bridges.public()[0]["agents"][0]["transcript"]), [a, b, c])
         again = Bridges(self.path)
         again.authenticate("Bearer " + token)
         again.hello(ident, [{"id": "pickle", "name": "Pickle"}])
         again.report(ident, {"pickle": {"state": "running", "transcript": [c]}})
-        self.assertEqual(again.public()[0]["agents"][0]["transcript"], [a, b, c])
+        self.assertEqual(plain(again.public()[0]["agents"][0]["transcript"]), [a, b, c])
 
     def test_prompt_text(self):
         self.assertEqual(

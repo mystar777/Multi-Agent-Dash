@@ -42,13 +42,21 @@ VOLATILE = re.compile(
 )
 
 
+WORKLOG = re.compile(
+    r"^(cd|python3?|bash|curl|git|ls|cat|echo|sudo|npm|node|pip)\s|<<\s*\S?(EOF|PY)"
+    r"|^Taking a screenshot"
+)
+
+
 def _lines(items):
     out = []
     for m in items:
+        start = m.get("start", True)
         for line in str(m.get("text", "")).split("\n"):
             line = line.strip()
-            if line and not VOLATILE.search(line):
-                out.append({"role": m["role"], "text": line[:1000]})
+            if line and not VOLATILE.search(line) and not WORKLOG.search(line):
+                out.append({"role": m["role"], "text": line[:1000], "start": bool(start)})
+                start = False
     return out
 
 
@@ -309,7 +317,7 @@ class Bridges:
                 talk = value.get("transcript")
                 if isinstance(talk, list):
                     screen = [
-                        {"role": m["role"], "text": m["text"][:1000]}
+                        {"role": m["role"], "text": m["text"][:1000], "start": m.get("start", True)}
                         for m in talk[-60:]
                         if isinstance(m, dict)
                         and m.get("role") in ("user", "agent")

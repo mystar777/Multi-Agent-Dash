@@ -1077,17 +1077,19 @@ function chatPage(id) {
     const blocks = [];
     for (const m of appMessages) {
       const last = blocks.at(-1);
-      if (last && last.role === m.role) last.text += "\n" + m.text;
-      else blocks.push({ role: m.role, text: m.text });
+      if (last && last.role === m.role && m.start === false) last.lines.push(m.text);
+      else blocks.push({ role: m.role, lines: [m.text] });
     }
-    for (const m of blocks)
-      stream.append(
-        group(
-          "row " + (m.role === "user" ? "me" : "them"),
-          m.role === "user" ? null : avatar(p, "xs"),
-          bubble(m.role === "user" ? "me" : "them", m.text),
-        ),
-      );
+    const pane = el("div", "pickle-pane");
+    for (const m of blocks) {
+      const b = el("div", "pk-bubble " + (m.role === "user" ? "pk-me" : "pk-them"));
+      for (const line of m.lines) {
+        const bullet = line.startsWith("• ");
+        b.append(el("p", bullet ? "pk-li" : "", bullet ? line.slice(2) : line));
+      }
+      pane.append(group("pk-row " + (m.role === "user" ? "me" : "them"), b));
+    }
+    stream.append(pane);
     const pending = runs.filter((r) => ["pending", "running"].includes(r.steps[0].status));
     for (const run of pending) {
       const s = run.steps[0];

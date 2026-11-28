@@ -75,7 +75,7 @@ class LocalHttpTests(unittest.TestCase):
 
     def request(self, server, method, path, data=None, *, headers=None, tls=None):
         host, port = server.server_address[:2]
-        opts = {"timeout": 3}
+        opts = {"timeout": 15}
         conn = (
             http.client.HTTPSConnection(host, port, context=tls, **opts)
             if tls

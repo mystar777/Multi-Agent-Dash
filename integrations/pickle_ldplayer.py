@@ -68,9 +68,12 @@ def screen(index, tag="ui"):
     if root is None:
         raise RuntimeError("could not read the emulator screen (is ADB debugging on?)")
     nodes = []
+    parents = {child: parent for parent in root.iter() for child in parent}
     for n in root.iter("node"):
         b = [int(v) for v in re.findall(r"\d+", n.get("bounds", ""))]
         if len(b) == 4:
+            parent = parents.get(n)
+            pb = [int(v) for v in re.findall(r"\d+", parent.get("bounds", ""))] if parent is not None else b
             nodes.append(
                 {
                     "cls": n.get("class", ""),
@@ -78,6 +81,8 @@ def screen(index, tag="ui"):
                     "desc": n.get("content-desc", ""),
                     "x1": b[0], "y1": b[1], "x2": b[2], "y2": b[3],
                     "x": (b[0] + b[2]) // 2, "y": (b[1] + b[3]) // 2,
+                    "parent": id(parent),
+                    "px1": pb[0] if len(pb) == 4 else b[0],
                 }
             )
     return nodes
@@ -262,6 +267,13 @@ def _ask(index, prompt, wait):
     raise RuntimeError("no reply from Pickle within the time limit")
 
 
+WORKLOG = re.compile(
+    r"^(cd|python3?|bash|sh|curl|git|ls|cat|echo|sudo|npm|node|pip|grep|sed|awk|mkdir|cp|mv|rm)\s"
+    r"|<<\s*['\"‘’]?(EOF|PY)|^(Taking a screenshot|Clicking|Typing|Scrolling|Opening|Navigating"
+    r"|Reading|Searching|Waiting|Running|Editing|Writing|Pressing|Selecting|Uploading|Downloading)\b"
+)
+
+
 def transcript(index):
     """Messages visible in Pickle's chat right now, without touching the screen.
 
@@ -272,6 +284,7 @@ def transcript(index):
     if not box or not any(n["desc"] == "채팅" for n in nodes):
         return None
     items = []
+    last_parent = None
     for n in sorted(nodes, key=lambda n: n["y1"]):
         text = n["text"].strip()
         if not text or not n["cls"].endswith("TextView") or n["y2"] > box["y1"]:
@@ -283,8 +296,13 @@ def transcript(index):
             continue  # date, time stamp, profile name
         if text == "초대":
             continue
+        if WORKLOG.search(text):
+            continue  # commands and tool steps shown inside Pickle's task cards
         role = "user" if n["x1"] >= 1000 else "agent"
-        items.append({"role": role, "text": text[:1000]})
+        if 12 < n["x1"] - n["px1"] < 40:
+            text = "• " + text  # bullet item inside a bubble
+        items.append({"role": role, "text": text[:1000], "start": n["parent"] != last_parent})
+        last_parent = n["parent"]
     return items
 
 
