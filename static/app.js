@@ -1074,7 +1074,13 @@ function chatPage(id) {
     stream.append(
       el("p", "sync-note", "피클 앱의 대화를 화면에서 읽어 와 보여 줍니다. 대시보드에서 보낸 지시도 여기에 함께 나타납니다."),
     );
-    for (const m of appMessages)
+    const blocks = [];
+    for (const m of appMessages) {
+      const last = blocks.at(-1);
+      if (last && last.role === m.role) last.text += "\n" + m.text;
+      else blocks.push({ role: m.role, text: m.text });
+    }
+    for (const m of blocks)
       stream.append(
         group(
           "row " + (m.role === "user" ? "me" : "them"),

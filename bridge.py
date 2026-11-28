@@ -34,26 +34,53 @@ def _digest(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
-def _same(a, b):
-    """Same message, allowing for a reply that was still being written."""
-    return a["role"] == b["role"] and (
-        a["text"] == b["text"] or a["text"].startswith(b["text"]) or b["text"].startswith(a["text"])
-    )
+# Lines that change every few seconds while an app works (progress, timers,
+# "N분 전") are not conversation and would otherwise be stored again and again.
+VOLATILE = re.compile(
+    r"^(Clicking|Progress|Opening|Typing|Scrolling|Navigating|Searching|Reading|Waiting)\b"
+    r"|^·\s*\d|^\d+:\d{2}$|(\d+\s*(초|분|시간|일) 전)$|^완료 · |^진행 중|그동안 다른 얘기"
+)
+
+
+def _lines(items):
+    out = []
+    for m in items:
+        for line in str(m.get("text", "")).split("\n"):
+            line = line.strip()
+            if line and not VOLATILE.search(line):
+                out.append({"role": m["role"], "text": line[:1000]})
+    return out
+
+
+def _key(m):
+    return m["role"] + "|" + re.sub(r"\s+", " ", m["text"])
 
 
 def merge_talk(history, screen, limit=300):
     """Grow the app conversation from what is visible on screen right now.
 
-    The screen shows only the last few messages, so keep everything seen before
-    and append what is new, joining at the longest overlap.
+    The screen shows only the last few lines, so keep everything seen before and
+    add only lines not seen yet. A line still being written replaces its shorter
+    earlier version.
     """
-    if not screen:
-        return history
-    for k in range(min(len(history), len(screen)), 0, -1):
-        if all(_same(h, s) for h, s in zip(history[-k:], screen[:k])):
-            return (history[:-k] + screen)[-limit:]
-    tail = [s for s in screen if not any(_same(s, h) for h in history[-len(screen) * 2:])]
-    return (history + tail)[-limit:]
+    out = _lines(history)
+    seen = {_key(m) for m in out}
+    for m in _lines(screen):
+        key = _key(m)
+        if key in seen:
+            continue
+        last = out[-1] if out else None
+        if last and last["role"] == m["role"] and m["text"].startswith(last["text"]):
+            seen.discard(_key(last))
+            out[-1] = m
+        elif any(
+            h["role"] == m["role"] and h["text"].startswith(m["text"]) for h in out[-20:]
+        ):
+            continue  # a shorter, earlier read of a line we already have
+        else:
+            out.append(m)
+        seen.add(key)
+    return out[-limit:]
 
 
 class Bridges:
@@ -74,6 +101,8 @@ class Bridges:
                 self.saved_talk = json.loads(self.talk_path.read_text(encoding="utf-8"))
             except ValueError:
                 self.saved_talk = {}
+            # Clean conversations stored by older versions (repeated blocks).
+            self.saved_talk = {k: merge_talk([], v) for k, v in self.saved_talk.items()}
         self.aliases = {}
         self.failures = []
         self.generation = 0

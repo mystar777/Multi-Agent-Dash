@@ -284,12 +284,8 @@ def transcript(index):
         if text == "초대":
             continue
         role = "user" if n["x1"] >= 1000 else "agent"
-        if items and items[-1]["role"] == role and n["y1"] - items[-1]["bottom"] < 60:
-            items[-1]["text"] += "\n" + text
-        else:
-            items.append({"role": role, "text": text})
-        items[-1]["bottom"] = n["y2"]
-    return [{"role": i["role"], "text": i["text"][:1000]} for i in items]
+        items.append({"role": role, "text": text[:1000]})
+    return items
 
 
 def main():
