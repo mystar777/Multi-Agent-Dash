@@ -1987,3 +1987,27 @@ details.app-talk summary {
   border-radius: 50%;
   background: #9a9aa2;
 }
+/* Dark theme for the app conversation (only the bubble grouping follows Pickle) */
+.pickle-pane {
+  background: transparent;
+  padding: 0;
+  gap: 10px;
+}
+.pk-bubble {
+  background: var(--them);
+  border: 1px solid var(--line-soft);
+  color: var(--ink);
+  font-size: 14px;
+  border-radius: 14px;
+  border-top-left-radius: 5px;
+  padding: 9px 14px;
+}
+.pk-bubble.pk-me {
+  background: var(--me);
+  border-color: var(--me-line);
+  border-radius: 14px;
+  border-bottom-right-radius: 5px;
+}
+.pk-bubble p.pk-li::before {
+  background: var(--muted);
+}
