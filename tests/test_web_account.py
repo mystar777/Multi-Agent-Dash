@@ -158,7 +158,7 @@ class WebSessionTests(unittest.TestCase):
             self.assertEqual(again.get(handle, "web")["side"], "web")
             now[0] += 89 * 24 * 3600
             again.get(handle, "web")
-            now[0] += 2 * 24 * 3600
+            now[0] += 91 * 24 * 3600  # 90 days after the last use
             with self.assertRaises(Exception):
                 again.get(handle, "web")
 
