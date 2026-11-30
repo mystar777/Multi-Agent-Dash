@@ -498,7 +498,7 @@ Keep the dashboard running on a VPS and open `https://your-domain/` from any nor
 
 **Prepare**
 
-1. A domain (e.g. `agent.example.com`) with an A record pointing at the VPS. Without a domain you can use a free address that spells the IP with dashes, such as `5-104-82-64.sslip.io`.
+1. A domain (e.g. `agent.example.com`) with an A record pointing at the VPS. Without a domain you can use a free address that spells the IP with dashes, such as `203-0-113-5.sslip.io`.
 2. Open only ports 80 and 443 in the firewall. Never expose the dashboard ports (8443, 8765).
 3. If nginx already runs there, use nginx + certbot; otherwise Caddy.
 
