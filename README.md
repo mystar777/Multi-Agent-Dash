@@ -500,7 +500,7 @@ Nous Research의 [Hermes Agent](https://hermes-agent.nousresearch.com/)를 연�
 
 **준비**
 
-1. VPS를 가리키는 도메인(예: `agent.example.com`)의 A 레코드. 도메인이 없으면 `5-104-82-64.sslip.io`처럼 IP를 대시로 이은 무료 주소를 쓸 수 있습니다.
+1. VPS를 가리키는 도메인(예: `agent.example.com`)의 A 레코드. 도메인이 없으면 `203-0-113-5.sslip.io`처럼 IP를 대시로 이은 무료 주소를 쓸 수 있습니다.
 2. 방화벽은 80, 443만 엽니다. 대시보드 포트(8443, 8765)는 외부에 열지 않습니다.
 3. 이미 nginx를 쓰고 있다면 nginx + certbot, 아니면 Caddy를 사용합니다.
 
@@ -651,7 +651,7 @@ Restart=always
 3. `bridge.json`에 인스턴스마다 하나씩 등록합니다.
 
 ```json
-{ "id": "pickle-1", "name": "피클노예1호",
+{ "id": "pickle-1", "name": "피클 1호",
   "watch": { "command": ["D:/LDPlayer/LDPlayer14/ldconsole.exe", "isrunning", "--index", "1"], "running_when": "running" },
   "start": ["D:/LDPlayer/LDPlayer14/ldconsole.exe", "launch", "--index", "1"],
   "stop":  ["D:/LDPlayer/LDPlayer14/ldconsole.exe", "quit", "--index", "1"],

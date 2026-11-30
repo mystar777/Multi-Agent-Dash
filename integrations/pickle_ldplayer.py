@@ -7,7 +7,7 @@ reads the agent's new chat bubbles from the screen until they stop changing.
 Prerequisite: ADB debugging ("로컬 연결 열기") on in that LDPlayer instance.
 
 bridge.json entry (index = LDPlayer instance number from `ldconsole list2`):
-  {"id": "pickle-1", "name": "피클 · 노예 1호", "type": "command", "input": "stdin",
+  {"id": "pickle-1", "name": "피클 1호", "type": "command", "input": "stdin",
    "command": ["py", "-3", "integrations/pickle_ldplayer.py", "--index", "1"],
    "cwd": "D:/DEV/Multi-Agent-Dash", "timeout": 420}
 
