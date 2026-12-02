@@ -181,7 +181,7 @@ On macOS and Linux: `cp config.example.toml config.toml`.
 
 **When it runs on your own PC (local address)**
 
-![Sign-in screen](docs/images/01-login-code.png)
+![Sign-in screen](docs/images/en/01-login-code.png)
 
 1. Copy the **local sign-in code** shown in the terminal.
 2. Paste it into the **연결 코드 (Connection code)** field and click **연결하기 (Connect)**. Use **EN** at the top right for English.
@@ -238,7 +238,7 @@ Use this for AI models you reach with an API key or your own server address. Age
 
 ---
 
-![Add AI model form](docs/images/10-profile-openai.png)
+![Add AI model form](docs/images/en/10-profile-openai.png)
 
 ---
 
@@ -283,7 +283,7 @@ Each guide follows the same order: **① what to do on the agent (provider) side
 | Model ID | A text model ID that supports the Responses API |
 | API key | The `sk-...` key you copied |
 
-![OpenAI profile form](docs/images/10-profile-openai.png)
+![OpenAI profile form](docs/images/en/10-profile-openai.png)
 
 **③ Check**: click the model in the sidebar and send a short question in its chat and confirm an answer comes back. Requests go to `https://api.openai.com/v1/responses` with `store: false`.
 
@@ -306,7 +306,7 @@ Each guide follows the same order: **① what to do on the agent (provider) side
 | Model ID | A Claude model ID for the Messages API (for example `claude-haiku-5-5`) |
 | API key | The `sk-ant-...` key you copied |
 
-![Anthropic profile form](docs/images/10-profile-anthropic.png)
+![Anthropic profile form](docs/images/en/10-profile-anthropic.png)
 
 **③ Check**: requests go to `https://api.anthropic.com/v1/messages`.
 
@@ -328,7 +328,7 @@ Each guide follows the same order: **① what to do on the agent (provider) side
 | Model ID | **Model name only**, such as `gemini-flash-latest` (no `models/` prefix) |
 | API key | The key you copied |
 
-![Gemini profile form](docs/images/10-profile-gemini.png)
+![Gemini profile form](docs/images/en/10-profile-gemini.png)
 
 **③ Check**: requests go to `.../v1beta/models/<model>:generateContent`.
 
@@ -350,7 +350,7 @@ Each guide follows the same order: **① what to do on the agent (provider) side
 | Model ID | A Grok model ID that supports Chat Completions |
 | API key | The key you copied |
 
-![xAI profile form](docs/images/10-profile-xai.png)
+![xAI profile form](docs/images/en/10-profile-xai.png)
 
 **③ Check**: requests go to `https://api.x.ai/v1/chat/completions`.
 
@@ -385,7 +385,7 @@ Use this to run models on your own PC with no API key and no cost.
 | Server address | `http://127.0.0.1:11434` on the same PC |
 | API key | Leave blank (fill in only if you put an authenticating proxy in front) |
 
-![Ollama profile form](docs/images/10-profile-ollama.png)
+![Ollama profile form](docs/images/en/10-profile-ollama.png)
 
 **Ollama on another machine**: run a [PC bridge](#8-control-tower-manage-agents-that-run-on-their-own) on that machine and register Ollama as an `http` agent, or serve it over HTTPS.
 
@@ -441,7 +441,7 @@ Connects to Nous Research's [Hermes Agent](https://hermes-agent.nousresearch.com
 | Server address | `http://127.0.0.1:8642` (a trailing `/v1` is removed automatically) |
 | API key | The value of `API_SERVER_KEY` |
 
-![Hermes profile form](docs/images/10-profile-hermes.png)
+![Hermes profile form](docs/images/en/10-profile-hermes.png)
 
 **Using separate Hermes profiles**: with `gateway.multiplex_profiles` enabled in Hermes, each profile is served under `/p/<profile>/`. Enter a server address such as `http://127.0.0.1:8642/p/research` and use **that profile's own `API_SERVER_KEY`** (from `~/.hermes/profiles/<profile>/.env`). The default profile's key returns 401 there.
 
@@ -484,7 +484,7 @@ Connects to agents registered in an [OpenClaw](https://docs.openclaw.ai/) gatewa
 | Server address | `http://127.0.0.1:18789` (match your gateway port) |
 | Gateway token | The token from step 2 **(required)** |
 
-![OpenClaw profile form](docs/images/10-profile-openclaw.png)
+![OpenClaw profile form](docs/images/en/10-profile-openclaw.png)
 
 > **Security note**: according to the OpenClaw docs, a gateway token or password is an **owner/operator credential**, and in token mode the scope header (`x-openclaw-scopes`) is ignored. This token can therefore use every tool the target agent allows. Keep the gateway on loopback, a tailnet or a private network, and never expose it directly to the internet.
 
@@ -570,7 +570,7 @@ Every 15 seconds the bridge reports each agent's state and recent activity, and 
 1. Open **Security & storage → PC bridges**, enter a bridge ID (e.g. `home-pc`) and a display name (e.g. `Home PC`), and click **Add bridge**.
 2. The `bridge.json` content for that machine is shown **once**, including its token. The server keeps only a hash, so it cannot be shown again; if you lose it, disconnect the bridge and add a new one.
 
-![The bridge token is shown once](docs/images/09-bridge-token.png)
+![The bridge token is shown once](docs/images/en/09-bridge-token.png)
 
 ### 8-2. Install the bridge on the machine with the agents
 
@@ -794,7 +794,7 @@ If you set up [web access on a VPS](#7-8-access-from-anywhere-on-a-vps), just op
 
 | Overview | Chat |
 | --- | --- |
-| ![Phone overview](docs/images/11-mobile-overview.png) | ![Phone chat](docs/images/12-mobile-chat.png) |
+| ![Phone overview](docs/images/en/11-mobile-overview.png) | ![Phone chat](docs/images/en/12-mobile-chat.png) |
 
 Without web access you can also pair a phone directly with a PC on the same network. This is off by default.
 

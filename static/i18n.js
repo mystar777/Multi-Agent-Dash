@@ -597,7 +597,7 @@
   const PATTERNS = [
     [/^전체 (\d+)개 보기$/, (m) => `View all ${m[1]}`],
     [/^선택한 (\d+)개 전송 승인$/, (m) => `Approve ${m[1]} selected`],
-    [/^전송 메시지 (\d+)개$/, (m) => `${m[1]} messages to send`],
+    [/^전송 메시지 (\d+)개$/, (m) => (m[1] === "1" ? "1 message to send" : `${m[1]} messages to send`)],
     [
       /^약 (\d+)분간 유효한 일회용 코드입니다\. 본인 기기에만 입력하세요\.$/,
       (m) => `One-time code, valid for about ${m[1]} min. Enter it only on your own device.`,
