@@ -397,6 +397,9 @@ class Handler(BaseHTTPRequestHandler):
                     except Problem:
                         pass
             return self.reply(200, status)
+        elif path == "/api/bridges/label" and getattr(self.server, "bridges", None):
+            name = self.server.bridges.rename_machine(data.get("bridge"), data.get("name"))
+            return self.reply(200, {"ok": True, "name": name})
         elif path == "/api/bridges/rename" and getattr(self.server, "bridges", None):
             agent = self.server.bridges.rename(
                 data.get("bridge"), data.get("agent"), data.get("name")

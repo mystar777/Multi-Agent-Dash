@@ -253,6 +253,25 @@ class BridgeTests(unittest.TestCase):
         self.bridges.rename("pc", "bot", "")
         self.assertEqual(self.bridges.public()[0]["agents"][0]["name"], "Config name")
 
+    def test_pc_group_name_can_be_changed_and_persists(self):
+        auth, _ = self.login(self.local, self.access.local_code)
+        token = self.bridges.create("pc", "집 PC")
+        status, reply, _ = self.request(
+            self.local, "POST", "/api/bridges/label", {"bridge": "pc", "name": "  거실 PC "}, headers=auth
+        )
+        self.assertEqual((status, reply["name"]), (200, "거실 PC"), reply)
+        self.assertEqual(self.bridges.public()[0]["name"], "거실 PC")
+        self.assertEqual(Bridges(self.path).records["pc"]["name"], "거실 PC")
+        ident = self.bridges.authenticate("Bearer " + token)
+        self.assertEqual(self.bridges.hello(ident, [])["name"], "거실 PC")
+        for bad in ({"bridge": "pc", "name": " "}, {"bridge": "pc", "name": "x" * 61}):
+            status, _, _ = self.request(self.local, "POST", "/api/bridges/label", bad, headers=auth)
+            self.assertEqual(status, 400)
+        status, _, _ = self.request(
+            self.local, "POST", "/api/bridges/label", {"bridge": "nope", "name": "A"}, headers=auth
+        )
+        self.assertEqual(status, 404)
+
     def test_transcript_is_kept_when_unreadable(self):
         token = self.bridges.create("pc", "PC")
         ident = self.bridges.authenticate("Bearer " + token)

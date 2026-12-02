@@ -341,8 +341,8 @@ function controlButtons(m, a, small = false) {
   return row;
 }
 function renameButton(m, a) {
-  const b = button("이름 변경", "btn ghost sm", () => {
-    const name = prompt("새 이름 (비우면 브리지 설정의 이름으로 돌아갑니다)", a.name);
+  const b = button("이름 변경", "btn ghost sm", async () => {
+    const name = await askName("이름 변경", "비우면 브리지 설정의 이름으로 돌아갑니다.", a.name, true);
     if (name === null) return;
     mutate(b, async () => {
       await api("bridges/rename", { bridge: m.id, agent: a.id, name: name.trim() });
@@ -350,6 +350,61 @@ function renameButton(m, a) {
       notify("이름을 바꿨습니다.");
     });
   });
+  b.disabled = !isLocal();
+  return b;
+}
+// small in-page dialog instead of prompt(), so the text follows the EN/KO setting
+function askName(title, hint, value, allowEmpty) {
+  return new Promise((resolve) => {
+    const backdrop = el("div", "modal-backdrop");
+    const box = el("form", "modal");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    const field = input("ask-name", value || "");
+    field.maxLength = 60;
+    const done = (result) => {
+      backdrop.remove();
+      document.removeEventListener("keydown", onKey);
+      resolve(result);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") done(null);
+    };
+    document.addEventListener("keydown", onKey);
+    box.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = field.value.trim();
+      if (!v && !allowEmpty) {
+        field.focus();
+        return;
+      }
+      done(v);
+    });
+    const ok = button("저장", "btn primary");
+    ok.type = "submit";
+    const cancel = button("취소", "btn", () => done(null));
+    cancel.type = "button";
+    box.append(el("h3", "", title), el("p", "modal-sub", hint), field, group("modal-actions", cancel, ok));
+    backdrop.append(box);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) done(null);
+    });
+    document.body.append(backdrop);
+    field.focus();
+    field.select();
+  });
+}
+function machineRenameButton(m) {
+  const b = button("이름 변경", "btn ghost sm machine-rename", async () => {
+    const name = await askName("PC 이름 변경", "사이드바와 관제 현황에 보이는 그룹 이름입니다. 1~60자.", m.name, false);
+    if (name === null || name === m.name) return;
+    mutate(b, async () => {
+      await api("bridges/label", { bridge: m.id, name: name.trim() });
+      await load();
+      notify("PC 이름을 바꿨습니다.");
+    });
+  });
+  b.title = "PC 이름 변경";
   b.disabled = !isLocal();
   return b;
 }
@@ -784,6 +839,8 @@ function renderSidebar() {
 function sections() {
   const out = machines().map((m) => ({
     title: m.name,
+    machine: m.id,
+    renameTitle: (name) => api("bridges/label", { bridge: m.id, name }),
     items: ordered(m.agents, (a) => keyForAgent(m, a)).map((a) => ({
       key: keyForAgent(m, a),
       name: a.name,
@@ -863,8 +920,31 @@ function renderEditor(body) {
     el("p", "side-empty edit-hint", "순서를 바꾸려면 끌어서 놓거나 화살표를 누르세요."),
   );
   for (const sec of sections()) {
-    if (!sec.items.length) continue;
-    body.append(group("side-label", el("span", "", sec.title)));
+    if (!sec.items.length && !sec.machine) continue;
+    if (sec.renameTitle) {
+      const title = input("machine-name-" + sec.machine, sec.title);
+      title.className = "name-edit machine-edit";
+      title.maxLength = 60;
+      title.title = "PC 이름";
+      title.setAttribute("aria-label", "PC 이름");
+      title.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") title.blur();
+      });
+      title.addEventListener("change", () => {
+        const value = title.value.trim();
+        if (!value) {
+          title.value = sec.title;
+          return;
+        }
+        if (value === sec.title) return;
+        mutate(null, async () => {
+          await sec.renameTitle(value);
+          await load();
+          notify("PC 이름을 바꿨습니다.");
+        });
+      });
+      body.append(group("side-label machine-label", title));
+    } else body.append(group("side-label", el("span", "", sec.title)));
     const list = el("div", "agent-list");
     sec.items.forEach((item, i) => {
       const row = el("div", "agent-row editing");
@@ -1261,6 +1341,7 @@ function overviewPage() {
         el("h2", "", m.name),
         el("span", "meta", m.online ? "온라인" : "오프라인"),
         el("span", "meta mono", m.id),
+        machineRenameButton(m),
       ),
     );
     const grid = el("div", "card-grid");

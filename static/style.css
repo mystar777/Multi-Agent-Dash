@@ -2154,3 +2154,21 @@ details.app-talk summary {
   justify-content: flex-end;
   margin-top: 16px;
 }
+
+/* PC (bridge) names: rename from the overview or the sidebar edit mode */
+.machine-head .machine-rename {
+  margin-left: auto;
+}
+.machine-label {
+  padding-right: 8px;
+}
+input.name-edit.machine-edit {
+  height: 28px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.modal input {
+  width: 100%;
+  margin: 4px 0 2px;
+}

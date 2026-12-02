@@ -751,6 +751,7 @@ Click **Edit** at the top of the sidebar. Changes are saved on the server, so th
 | **Change the icon and color** | Click the icon: 20 shapes (default, circle, square, rounded square, triangle, diamond, pentagon, hexagon, star, heart, moon, sun, bolt, drop, leaf, cloud, flower, shield, ghost, crown) and 12 colors. **Reset** restores the default. |
 | **Reorder** | Drag a row or use ↑ ↓. The overview cards follow the same order. |
 | **Rename** | Edit the name field and press Enter. For bridge agents an empty name restores the one from `bridge.json`. The **Rename** button on an agent's page works too. |
+| **Rename a PC (group)** | In edit mode, edit a group name such as "Home PC" or "VPS server" and press Enter. The **Rename** button to the right of the PC name on the overview works too. The bridge ID (`home-pc` etc.) and token stay the same, so nothing changes on the bridge PC. |
 | **Hide** | **Hide** keeps it out of the sidebar and overview. Use **Show N hidden** at the bottom of the sidebar to peek, and **Show** in edit mode to bring it back. |
 | **Language** | **EN \| KO** at the bottom left. Menus, buttons, help text and server messages switch; what you are typing stays. The browser remembers your choice. |
 

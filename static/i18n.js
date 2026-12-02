@@ -553,6 +553,13 @@
     // PC bridges
     "PC 브리지": "PC bridges",
     "PC 브리지 에이전트": "PC bridge agent",
+    "PC 이름": "PC name",
+    "저장": "Save",
+    "PC 이름 변경": "Rename PC",
+    "사이드바와 관제 현황에 보이는 그룹 이름입니다. 1~60자.": "The group name shown in the sidebar and overview. 1-60 characters.",
+    "비우면 브리지 설정의 이름으로 돌아갑니다.": "Leave it empty to go back to the name in the bridge settings.",
+    "PC 이름을 바꿨습니다.": "PC renamed.",
+    "PC 이름은 1~60자로 입력하세요.": "Enter a PC name of 1-60 characters.",
     "브리지 PC가 오프라인입니다.": "The bridge PC is offline.",
     "PC 브리지는 관리 화면(웹 또는 로컬)에서 관리합니다.":
       "PC bridges are managed from the web or local console.",

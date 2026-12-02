@@ -278,6 +278,19 @@ class Bridges:
                 "agents": [{**a, "name": aliases.get(a["id"]) or a["name"]} for a in clean],
             }
 
+    def rename_machine(self, ident, name):
+        """Rename a bridge (the PC group shown in the sidebar and overview)."""
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 60:
+            raise Problem("PC 이름은 1~60자로 입력하세요.")
+        with self.lock:
+            record = self.records.get(ident) if isinstance(ident, str) else None
+            if not record:
+                raise Problem("브리지를 찾지 못했습니다.", 404)
+            record["name"] = name.strip()
+            self._save()
+            self._changed()
+            return record["name"]
+
     def rename(self, ident, agent, name):
         """Display name set in the dashboard; an empty name restores bridge.json's."""
         if not isinstance(name, str) or len(name.strip()) > 60:
