@@ -1804,7 +1804,19 @@ function profilePage(id) {
     if (isFixed && provider.value !== "demo") url.title = "제공처의 고정 API 주소";
     else url.removeAttribute("title");
   }
-  provider.addEventListener("change", () => providerChanged(true));
+  let regPanel = null;
+  provider.addEventListener("change", () => {
+    providerChanged(true);
+    if (!p) {
+      const bridge = provider.value === "bridge";
+      form.hidden = bridge;
+      if (bridge && !regPanel) {
+        regPanel = bridgeRegister();
+        form.after(regPanel);
+      }
+      if (regPanel) regPanel.hidden = !bridge;
+    }
+  });
   providerChanged(false);
   const save = el("button", "btn primary", "프로필 저장");
   save.type = "submit";
@@ -1828,7 +1840,9 @@ function profilePage(id) {
     actions.append(remove);
   }
   form.append(
-    group("pair", labelField("프로필 이름", name), labelField("제공처", provider)),
+    p
+      ? group("pair", labelField("프로필 이름", name), labelField("제공처", provider))
+      : labelField("프로필 이름", name),
     labelField(
       "모델 ID",
       model,
@@ -1864,8 +1878,274 @@ function profilePage(id) {
   });
   main.append(
     header(p ? "에이전트 편집" : "에이전트 추가", "연결할 모델과 역할을 지정하세요."),
-    form,
+    p ? form : group("stack", group("card form provider-card", labelField("제공처", provider)), form),
   );
+}
+
+// ---- register agents found on a PC bridge (LDPlayer / Pickle) ---------------------
+const SETUP_ERRORS = {
+  no_ldplayer: [
+    "LDPlayer를 찾지 못했습니다.",
+    [
+      "LDPlayer가 설치된 PC의 브리지를 선택했는지 확인하세요.",
+      "LDPlayer를 기본 위치(C 또는 D 드라이브의 LDPlayer 폴더)에 설치했는지 확인하세요.",
+      "LDPlayer를 설치한 뒤 브리지를 다시 시작하고 체크하기를 누르세요.",
+    ],
+  ],
+  no_instances: [
+    "LDPlayer 인스턴스가 하나도 없습니다.",
+    ["LDPlayer 멀티 플레이어에서 인스턴스를 만들고 피클을 설치한 뒤 다시 체크하세요."],
+  ],
+  not_windows: [
+    "이 브리지는 Windows PC에서 실행 중이 아닙니다.",
+    ["LDPlayer는 Windows 전용입니다. LDPlayer가 설치된 Windows PC의 브리지를 선택하세요."],
+  ],
+  adapter_missing: [
+    "브리지 폴더에 피클 연결 스크립트가 없습니다.",
+    [
+      "브리지 PC의 설치 폴더에서 git pull로 최신 버전을 받으세요.",
+      "또는 integrations/pickle_ldplayer.py를 브리지 폴더의 integrations 안에 복사하세요.",
+    ],
+  ],
+  no_config: [
+    "브리지 설정 파일(bridge.json)을 찾지 못했습니다.",
+    ["브리지를 설치 마법사나 start-bridge.cmd로 다시 실행하세요."],
+  ],
+  timeout: [
+    "브리지가 제시간에 응답하지 않았습니다.",
+    [
+      "브리지 PC가 켜져 있고 인터넷에 연결되어 있는지 확인하세요.",
+      "작업 스케줄러에서 Moa Agent Bridge가 실행 중인지 확인하세요.",
+      "잠시 후 다시 체크하기를 누르세요.",
+    ],
+  ],
+  offline: [
+    "브리지 PC가 오프라인입니다.",
+    [
+      "그 PC에서 브리지를 실행하세요 (작업 스케줄러의 Moa Agent Bridge 또는 start-bridge.cmd).",
+      "관제 현황에서 PC가 온라인으로 바뀌면 다시 시도하세요.",
+    ],
+  ],
+  old_bridge: [
+    "이 브리지는 자동 검색을 지원하지 않는 이전 버전입니다.",
+    ["브리지 PC의 설치 폴더에서 git pull 후 브리지를 다시 시작하세요."],
+  ],
+  bridge_error: [
+    "브리지에서 오류가 발생했습니다.",
+    [
+      "브리지 PC의 bridge.log 마지막 줄에서 자세한 내용을 확인하세요.",
+      "브리지를 최신 버전으로 업데이트(git pull)한 뒤 다시 시도하세요.",
+    ],
+  ],
+};
+function showErrorPopup(code, detail) {
+  const [title, steps] = SETUP_ERRORS[code] || SETUP_ERRORS.bridge_error;
+  const backdrop = el("div", "modal-backdrop");
+  const box = el("div", "modal");
+  box.setAttribute("role", "alertdialog");
+  box.setAttribute("aria-modal", "true");
+  const list = el("ol", "modal-steps");
+  for (const s of steps) list.append(el("li", "", s));
+  const close = button("확인", "btn primary", () => backdrop.remove());
+  box.append(
+    group("modal-head", el("span", "modal-ico", "!"), el("h3", "", title)),
+    el("p", "modal-sub", "이렇게 해결해 보세요"),
+    list,
+  );
+  if (detail) box.append(el("p", "modal-detail mono", detail));
+  box.append(group("modal-actions", close));
+  backdrop.append(box);
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) backdrop.remove();
+  });
+  document.body.append(backdrop);
+  close.focus();
+}
+const regState = new Map();
+function bridgeRegister() {
+  const panel = el("section", "card form reg-panel");
+  const bridges = machines();
+  if (!bridges.length) {
+    panel.append(
+      el("p", "hint", "등록된 PC 브리지가 없습니다. 먼저 보안 및 저장 → PC 브리지에서 브리지를 추가하세요."),
+      link("PC 브리지 추가", "security", "btn"),
+    );
+    return panel;
+  }
+  const pick = select(
+    "reg-bridge",
+    bridges.map((m) => [m.id, m.name + (m.online ? "" : " (오프라인)")]),
+    (bridges.find((m) => m.online) || bridges[0]).id,
+  );
+  const list = el("div", "reg-list");
+  const notes = el("div", "reg-notes");
+  const bar = el("div", "reg-progress");
+  bar.hidden = true;
+  const fill = el("i");
+  const label = el("span", "reg-progress-label");
+  bar.append(group("reg-track", fill), label);
+  const check = button("체크하기", "btn", () => runCheck());
+  const save = button("등록", "btn primary", () => apply());
+
+  function current() {
+    const m = machines().find((x) => x.id === pick.value);
+    let st = regState.get(pick.value);
+    if (!st) {
+      st = new Map();
+      for (const a of m?.agents || [])
+        if (a.id.startsWith("pickle-"))
+          st.set(a.id, {
+            index: Number(a.id.slice(7)),
+            name: a.name,
+            checked: true,
+            registered: true,
+            ldName: "",
+            running: null,
+            pickle: null,
+          });
+      regState.set(pick.value, st);
+    }
+    return st;
+  }
+  function draw() {
+    const st = current();
+    list.replaceChildren();
+    if (!st.size)
+      list.append(el("p", "hint", "체크하기를 누르면 이 PC의 LDPlayer 인스턴스를 찾아 여기에 보여 줍니다."));
+    for (const [id, item] of [...st.entries()].sort((a, b) => (b[1].registered - a[1].registered) || a[1].index - b[1].index)) {
+      const box = el("input");
+      box.type = "checkbox";
+      box.checked = item.checked;
+      box.addEventListener("change", () => (item.checked = box.checked));
+      const name = input("reg-name-" + id, item.name);
+      name.maxLength = 60;
+      name.addEventListener("input", () => (item.name = name.value));
+      const meta = el("div", "reg-meta");
+      if (item.registered) meta.append(el("span", "tag done", "등록됨"));
+      if (item.ldName) meta.append(el("span", "mono", "LDPlayer · " + item.ldName + " · #" + item.index));
+      else meta.append(el("span", "mono", "LDPlayer #" + item.index));
+      if (item.pickle === true) meta.append(el("span", "tag", "피클 설치됨"));
+      else if (item.pickle === false) meta.append(el("span", "tag failed", "피클 없음"));
+      else if (item.running === false) meta.append(el("span", "tag", "꺼져 있음"));
+      else if (item.ldName) meta.append(el("span", "tag pending", "확인 불가"));
+      const row = el("label", "reg-row");
+      row.append(box, group("reg-body", name, meta));
+      list.append(row);
+    }
+  }
+  function warn(code, names) {
+    const text = {
+      adb_off: "ADB 디버깅이 꺼져 있어 피클 설치 여부를 확인하지 못한 인스턴스가 있습니다. LDPlayer 설정 → 기타 → ADB 디버깅 → 로컬 연결 열기를 켜 주세요.",
+      not_running: "꺼져 있는 인스턴스는 피클 설치 여부를 확인할 수 없습니다. 켜 둔 뒤 다시 체크하면 확인됩니다.",
+    }[code];
+    if (text) notes.append(group("reg-note", el("span", "", text), el("b", "", names)));
+  }
+  async function runCheck() {
+    if (check.disabled) return;
+    check.disabled = save.disabled = true;
+    notes.replaceChildren();
+    bar.hidden = false;
+    fill.style.setProperty("--p", "3%");
+    label.textContent = "브리지에 검색을 요청하는 중…";
+    try {
+      let out;
+      try {
+        out = await api("bridges/discover", { bridge: pick.value });
+      } catch (e) {
+        showErrorPopup(e.status === 409 ? "offline" : "bridge_error", e.message);
+        return;
+      }
+      const started = Date.now();
+      let status;
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 700));
+        status = await api("bridges/job", { job: out.job });
+        const pct = status.state === "done" ? 100 : Math.max(3, status.percent || 0);
+        fill.style.setProperty("--p", pct + "%");
+        label.textContent =
+          status.state === "queued"
+            ? "브리지가 작업을 받기를 기다리는 중…"
+            : "LDPlayer 인스턴스를 확인하는 중… " + pct + "%";
+        if (status.state === "done" || status.state === "failed") break;
+        if (Date.now() - started > 190000) {
+          status = { state: "failed", error: { code: "timeout" } };
+          break;
+        }
+      }
+      if (status.state === "failed") {
+        const code = status.error?.code;
+        showErrorPopup(SETUP_ERRORS[code] ? code : code === "bad_reply" ? "old_bridge" : "bridge_error", status.error?.detail || "");
+        return;
+      }
+      const st = current();
+      const found = status.result?.candidates || [];
+      for (const c of found) {
+        const item = st.get(c.id);
+        if (item) Object.assign(item, { ldName: c.name, running: c.running, pickle: c.pickle });
+        else
+          st.set(c.id, {
+            index: c.index,
+            name: c.name,
+            checked: false,
+            registered: false,
+            ldName: c.name,
+            running: c.running,
+            pickle: c.pickle,
+          });
+      }
+      for (const w of status.result?.warnings || []) warn(w.code, w.detail);
+      label.textContent = "검색을 마쳤습니다. 인스턴스 " + found.length + "개";
+      draw();
+    } catch (e) {
+      showErrorPopup("bridge_error", e.message);
+    } finally {
+      check.disabled = save.disabled = false;
+    }
+  }
+  async function apply() {
+    const st = current();
+    const chosen = [...st.values()].filter((x) => x.checked);
+    save.disabled = check.disabled = true;
+    bar.hidden = false;
+    fill.style.setProperty("--p", "40%");
+    label.textContent = "브리지에 등록하는 중…";
+    try {
+      const status = await api("bridges/apply", {
+        bridge: pick.value,
+        agents: chosen.map((x) => ({ index: x.index, name: x.name.trim() || x.ldName })),
+      });
+      if (status.state !== "done") {
+        const code = status.error?.code || (status.state === "queued" || status.state === "running" ? "timeout" : "bridge_error");
+        showErrorPopup(SETUP_ERRORS[code] ? code : "bridge_error", status.error?.detail || "");
+        return;
+      }
+      fill.style.setProperty("--p", "100%");
+      label.textContent = "등록했습니다.";
+      regState.delete(pick.value);
+      notify("에이전트 " + chosen.length + "개를 등록했습니다.");
+      await load(false);
+      go("home");
+    } catch (e) {
+      showErrorPopup(e.status === 409 ? "offline" : "bridge_error", e.message);
+    } finally {
+      save.disabled = check.disabled = false;
+    }
+  }
+  pick.addEventListener("change", () => {
+    notes.replaceChildren();
+    bar.hidden = true;
+    draw();
+  });
+  panel.append(
+    el("p", "hint", "체크하기를 누르면 브리지가 설치된 PC에서 LDPlayer 인스턴스를 찾아 보여 줍니다. 등록할 항목을 체크하고 이름을 확인한 뒤 등록을 누르세요. 체크를 해제하고 등록하면 그 에이전트는 등록이 해제됩니다."),
+    group("pair", labelField("PC 브리지", pick), group("field reg-check", el("span", "label", " "), check)),
+    bar,
+    notes,
+    list,
+    group("actions", save, link("취소", "home", "btn ghost")),
+  );
+  draw();
+  return panel;
 }
 
 // ---- security, devices, bridges ---------------------------------------------------

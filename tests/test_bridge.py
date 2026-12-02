@@ -279,6 +279,37 @@ class BridgeTests(unittest.TestCase):
         again.report(ident, {"pickle": {"state": "running", "transcript": [c]}})
         self.assertEqual(plain(again.public()[0]["agents"][0]["transcript"]), [a, b, c])
 
+    def test_setup_jobs_report_progress_codes_and_rewrite_config(self):
+        import json as _json
+        auth, _ = self.login(self.local, self.access.local_code)
+        token = self.bridges.create("pc", "PC")
+        cfg = Path(self.path).parent / "bridge.json"
+        cfg.write_text(_json.dumps({"server": "x", "token": token, "agents": [
+            {"id": "keep", "name": "Keep", "type": "command", "command": ["x"]},
+            {"id": "pickle-9", "name": "Old", "type": "command", "command": ["x"]},
+        ]}), encoding="utf-8")
+        moa_bridge.CONFIG_PATH = str(cfg)
+        self.addCleanup(setattr, moa_bridge, "CONFIG_PATH", None)
+        server = f"http://127.0.0.1:{self.local.server_address[1]}"
+        _, _, agents = moa_bridge.load_config(str(cfg)) if False else (None, None, {
+            a["id"]: a for a in _json.loads(cfg.read_text(encoding="utf-8"))["agents"]})
+        threading.Thread(target=moa_bridge.serve, args=(server, token, agents), daemon=True).start()
+        test_server.eventually(lambda: self.bridges.public()[0]["online"])
+        status, out, _ = self.request(self.local, "POST", "/api/bridges/discover", {"bridge": "pc"}, headers=auth)
+        self.assertEqual(status, 200, out)
+        def finished():
+            st = self.request(self.local, "POST", "/api/bridges/job", {"job": out["job"]}, headers=auth)[1]
+            return st if st["state"] in ("done", "failed") else None
+        st = test_server.eventually(finished)
+        if sys.platform != "win32":
+            self.assertEqual((st["state"], st["error"]["code"]), ("failed", "not_windows"))
+        # Unticking every Pickle agent removes them and keeps the others.
+        status, st, _ = self.request(self.local, "POST", "/api/bridges/apply", {"bridge": "pc", "agents": []}, headers=auth)
+        self.assertEqual(st["state"], "done", st)
+        saved = [a["id"] for a in _json.loads(cfg.read_text(encoding="utf-8"))["agents"]]
+        self.assertEqual(saved, ["keep"])
+        test_server.eventually(lambda: [a["id"] for a in self.bridges.public()[0]["agents"]] == ["keep"])
+
     def test_prompt_text(self):
         self.assertEqual(
             moa_bridge.prompt_text([{"role": "user", "content": "hi"}]), "hi"

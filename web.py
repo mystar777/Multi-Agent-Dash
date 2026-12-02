@@ -279,6 +279,9 @@ class Handler(BaseHTTPRequestHandler):
                         agent["name"][:80],
                     )
             return self.reply(200, info)
+        if self.path == "/api/bridge/progress":
+            bridges.progress(ident, data.get("job"), data.get("percent"), data.get("text"))
+            return self.reply(200, {"ok": True})
         if self.path == "/api/bridge/status":
             bridges.report(ident, data.get("agents"))
             return self.reply(200, {"ok": True})
@@ -360,6 +363,40 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"ok": True, "token": token})
         elif path == "/api/bridges/revoke" and getattr(self.server, "bridges", None):
             self.server.bridges.revoke(data.get("id"))
+        elif path == "/api/bridges/discover" and getattr(self.server, "bridges", None):
+            job = self.server.bridges.start_setup(data.get("bridge"), "discover")
+            return self.reply(200, {"ok": True, "job": job})
+        elif path == "/api/bridges/job" and getattr(self.server, "bridges", None):
+            return self.reply(200, self.server.bridges.setup_status(data.get("job")))
+        elif path == "/api/bridges/apply" and getattr(self.server, "bridges", None):
+            ident = data.get("bridge")
+            wanted = data.get("agents")
+            if not isinstance(wanted, list) or len(wanted) > 20:
+                raise Problem("에이전트 목록을 확인하세요. 최대 20개입니다.")
+            clean = []
+            for item in wanted:
+                if not isinstance(item, dict) or not isinstance(item.get("index"), int):
+                    raise Problem("에이전트 목록을 확인하세요. 최대 20개입니다.")
+                name = item.get("name") if isinstance(item.get("name"), str) else ""
+                clean.append({"index": item["index"], "name": name.strip()[:60]})
+            job = self.server.bridges.start_setup(ident, "configure", {"pickle": clean})
+            status = self.server.bridges.setup_status(job, wait=40)
+            if status["state"] == "done":
+                kept = {f"pickle-{a['index']}" for a in clean}
+                for p in list(desk.state()["profiles"]):
+                    if (
+                        p["provider"] == "bridge"
+                        and p["base_url"] == "bridge://" + ident
+                        and p["model"].startswith("pickle-")
+                        and p["model"] not in kept
+                    ):
+                        desk.delete_profile(p["id"])
+                for a in clean:
+                    try:  # the name chosen here wins over an older dashboard alias
+                        self.server.bridges.rename(ident, f"pickle-{a['index']}", "")
+                    except Problem:
+                        pass
+            return self.reply(200, status)
         elif path == "/api/bridges/rename" and getattr(self.server, "bridges", None):
             agent = self.server.bridges.rename(
                 data.get("bridge"), data.get("agent"), data.get("name")

@@ -26,6 +26,8 @@ ONLINE_SECONDS = 70
 POLL_SECONDS = 25
 JOB_SECONDS = 900
 CONTROL_SECONDS = 45
+SETUP_SECONDS = 180
+SETUP_KINDS = ("discover", "configure")
 ACTIONS = ("start", "stop", "restart")
 STATES = ("running", "stopped", "failed", "unknown")
 
@@ -385,6 +387,9 @@ class Bridges:
                     out = {"job": job["id"], "agent": job["agent"], "kind": job["kind"]}
                     if job["kind"] == "control":
                         out["action"] = job["action"]
+                    elif job["kind"] in SETUP_KINDS:
+                        out["payload"] = job.get("payload")
+                        job["state"] = "running"
                     else:
                         out["messages"] = job["messages"]
                     return out
@@ -398,6 +403,26 @@ class Bridges:
             job = self.jobs.get(job_id) if isinstance(job_id, str) else None
             if not job or job["bridge"] != ident or not job["taken"]:
                 raise Problem("작업을 찾지 못했습니다.", 404)
+            if job["kind"] in SETUP_KINDS:
+                # Setup jobs answer with JSON; errors carry a code the page explains.
+                try:
+                    value = json.loads(output) if isinstance(output, str) else None
+                except ValueError:
+                    value = None
+                if isinstance(error, str) and error.strip():
+                    job.update(state="failed", error={"code": "bridge_error", "detail": error.strip()[:300]})
+                elif isinstance(value, dict) and isinstance(value.get("error"), dict):
+                    job.update(state="failed", error={
+                        "code": str(value["error"].get("code", "bridge_error"))[:40],
+                        "detail": str(value["error"].get("detail", ""))[:300],
+                    })
+                elif isinstance(value, dict):
+                    job.update(state="done", result=value, percent=100)
+                else:
+                    job.update(state="failed", error={"code": "bad_reply", "detail": ""})
+                job["done"].set()
+                self._changed()
+                return
             if isinstance(error, str) and error.strip():
                 job["error"] = "에이전트 오류: " + error.strip()[:300]
             elif job["kind"] == "control":
@@ -407,6 +432,57 @@ class Bridges:
             else:
                 job["error"] = "에이전트가 비어 있거나 너무 긴 응답을 보냈습니다."
             job["done"].set()
+
+    # ---- setup jobs (find agents on a PC, register them) ---------------
+    def progress(self, ident, job_id, percent, text):
+        with self.lock:
+            job = self.jobs.get(job_id) if isinstance(job_id, str) else None
+            if not job or job["bridge"] != ident or job["kind"] not in SETUP_KINDS:
+                raise Problem("작업을 찾지 못했습니다.", 404)
+            if isinstance(percent, (int, float)):
+                job["percent"] = max(0, min(99, int(percent)))
+            if isinstance(text, str):
+                job["text"] = text[:120]
+
+    def start_setup(self, ident, kind, payload=None):
+        """Queue a discover/configure job and return its id at once."""
+        if kind not in SETUP_KINDS:
+            raise Problem("기능을 찾지 못했습니다.", 404)
+        with self.lock:
+            self._prune_jobs()
+            if not isinstance(ident, str) or ident not in self.records:
+                raise Problem("브리지를 찾지 못했습니다.", 404)
+            if self.now() - self.seen.get(ident, -1e9) >= ONLINE_SECONDS:
+                raise Problem("브리지 PC가 오프라인입니다. 그 PC에서 브리지를 실행하세요.", 409)
+            job = {
+                "id": uuid4().hex, "bridge": ident, "agent": "", "kind": kind,
+                "action": "", "messages": None, "payload": payload, "taken": False,
+                "output": None, "error": None, "done": threading.Event(),
+                "state": "queued", "percent": 0, "text": "", "result": None,
+                "created": self.now(),
+            }
+            self.jobs[job["id"]] = job
+            self.queues.setdefault(ident, []).append(job)
+            self.lock.notify_all()
+            return job["id"]
+
+    def setup_status(self, job_id, wait=0):
+        with self.lock:
+            job = self.jobs.get(job_id) if isinstance(job_id, str) else None
+            if not job or job["kind"] not in SETUP_KINDS:
+                raise Problem("작업을 찾지 못했습니다.", 404)
+        if wait:
+            job["done"].wait(wait)
+        with self.lock:
+            if job["state"] in ("queued", "running") and self.now() - job["created"] > SETUP_SECONDS:
+                job.update(state="failed", error={"code": "timeout", "detail": ""})
+            return {k: job[k] for k in ("id", "kind", "state", "percent", "text", "result", "error")}
+
+    def _prune_jobs(self):
+        now = self.now()
+        for key, job in list(self.jobs.items()):
+            if job["kind"] in SETUP_KINDS and now - job["created"] > 900:
+                del self.jobs[key]
 
     # ---- dashboard dispatch -------------------------------------------
     def control(self, ident, agent, action):

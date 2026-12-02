@@ -2011,3 +2011,146 @@ details.app-talk summary {
 .pk-bubble p.pk-li::before {
   background: var(--muted);
 }
+
+/* PC bridge agent registration */
+.reg-check {
+  align-content: end;
+}
+.reg-progress {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.reg-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--raised-2);
+  overflow: hidden;
+}
+.reg-track i {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: linear-gradient(90deg, #e65a9a, #9161ec);
+  transition: width 0.4s ease;
+}
+.reg-progress-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.reg-notes {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.reg-note {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--amber-bg);
+  border: 1px solid #4a3a1d;
+  color: #ffe2a8;
+  font-size: 12.5px;
+}
+.reg-note b {
+  font-weight: 600;
+  color: var(--amber);
+}
+.reg-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.reg-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.reg-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  margin-top: 8px;
+}
+.reg-body {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.reg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.modal {
+  width: min(460px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.modal-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--red-bg);
+  color: var(--red);
+  font-weight: 800;
+  flex: none;
+}
+.modal-sub {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.modal-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.modal-detail {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}

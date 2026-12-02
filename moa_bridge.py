@@ -86,8 +86,7 @@ def load_config(path):
         if item.get("type") not in {None, "http", "command"}:
             raise SystemExit(f"agent {ident}: type must be http or command")
         agents[ident] = item
-    if not agents:
-        raise SystemExit("bridge.json has no agents.")
+    # An empty list is fine: agents can be registered later from the dashboard.
     return server, token, agents
 
 
@@ -427,6 +426,152 @@ def report_loop(client, agents, stop):
         stop.wait(STATUS_SECONDS)
 
 
+# ---- setup jobs from the dashboard: find LDPlayer/Pickle, register agents ---------
+CONFIG_PATH = None
+PICKLE = "com.pickle.client"
+
+
+class SetupError(Exception):
+    def __init__(self, code, detail=""):
+        super().__init__(code)
+        self.code, self.detail = code, detail
+
+
+def find_ldconsole():
+    if not WINDOWS:
+        raise SetupError("not_windows")
+    import glob
+    import string
+
+    patterns = []
+    for d in string.ascii_uppercase:
+        root = f"{d}:\\"
+        if not os.path.exists(root):
+            continue
+        patterns += [
+            os.path.join(root, "LDPlayer", "LDPlayer*", "ldconsole.exe"),
+            os.path.join(root, "Program Files", "LDPlayer", "LDPlayer*", "ldconsole.exe"),
+            os.path.join(root, "XuanZhi", "LDPlayer*", "ldconsole.exe"),
+            os.path.join(root, "*", "LDPlayer", "LDPlayer*", "ldconsole.exe"),
+        ]
+    for pattern in patterns:
+        hits = sorted(glob.glob(pattern), reverse=True)
+        if hits:
+            return hits[0]
+    raise SetupError("no_ldplayer")
+
+
+def discover(progress):
+    """LDPlayer instances on this PC and whether Pickle is installed in each."""
+    progress(5, "LDPlayer")
+    ldconsole = find_ldconsole()
+    progress(15, "list")
+    code, out = run([ldconsole, "list2"], 30)
+    rows = []
+    for line in out.splitlines():
+        parts = line.split(",")
+        if len(parts) >= 5 and parts[0].strip().isdigit():
+            rows.append((int(parts[0]), parts[1].strip(), parts[4].strip() == "1"))
+    if not rows:
+        raise SetupError("no_instances", ldconsole)
+    candidates, adb_off = [], []
+    for i, (index, name, running) in enumerate(rows):
+        progress(20 + int(75 * i / len(rows)), name)
+        pickle = None
+        if running:
+            _, pkgs = run([ldconsole, "adb", "--index", str(index), "--command",
+                           f"shell pm list packages {PICKLE}"], 40)
+            if "package:" in pkgs or pkgs.strip() == "":
+                pickle = PICKLE in pkgs if "package:" in pkgs else False
+            if "package:" not in pkgs:
+                pickle = None
+                adb_off.append(name)
+        candidates.append({"id": f"pickle-{index}", "index": index, "name": name,
+                           "running": running, "pickle": pickle})
+    warnings = []
+    if adb_off:
+        warnings.append({"code": "adb_off", "detail": ", ".join(adb_off)})
+    if any(not c["running"] for c in candidates):
+        warnings.append({"code": "not_running",
+                         "detail": ", ".join(c["name"] for c in candidates if not c["running"])})
+    return {"candidates": candidates, "warnings": warnings, "ldconsole": ldconsole}
+
+
+def pickle_entry(ldconsole, index, name):
+    script = Path(__file__).resolve().with_name("integrations") / "pickle_ldplayer.py"
+    if not script.exists():
+        raise SetupError("adapter_missing", str(script))
+    py = [sys.executable.replace("pythonw.exe", "python.exe"), "-X", "utf8"]
+    base = [*py, str(script), "--index", str(index)]
+    i = str(index)
+    return {
+        "id": f"pickle-{index}", "name": name,
+        "watch": {"command": [ldconsole, "isrunning", "--index", i], "running_when": "running"},
+        "start": [ldconsole, "launch", "--index", i],
+        "stop": [ldconsole, "quit", "--index", i],
+        "type": "command", "input": "stdin", "timeout": 420,
+        "command": base, "cwd": str(script.parent.parent),
+        "transcript": [*base, "--transcript"], "transcript_every": 30,
+        "usage": [*base, "--usage"], "usage_every": 600,
+    }
+
+
+def configure(agents, payload):
+    """Replace this bridge's Pickle agents with the ones chosen in the dashboard."""
+    if not CONFIG_PATH:
+        raise SetupError("no_config")
+    wanted = payload.get("pickle") if isinstance(payload, dict) else None
+    if not isinstance(wanted, list):
+        raise SetupError("bad_request")
+    ldconsole = find_ldconsole() if wanted else None
+    data = json.loads(Path(CONFIG_PATH).read_text(encoding="utf-8"))
+    others = [a for a in data.get("agents", []) if not str(a.get("id", "")).startswith("pickle-")]
+    old = {a["id"]: a for a in data.get("agents", []) if str(a.get("id", "")).startswith("pickle-")}
+    fresh = []
+    for item in wanted:
+        index = int(item["index"])
+        name = (item.get("name") or "").strip() or old.get(f"pickle-{index}", {}).get("name") \
+            or f"Pickle {index}"
+        fresh.append(pickle_entry(ldconsole, index, name))
+    data["agents"] = others + fresh
+    temp = Path(CONFIG_PATH).with_suffix(".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temp, CONFIG_PATH)
+    agents.clear()
+    agents.update({a["id"]: a for a in data["agents"]})
+    return {"agents": [a["id"] for a in fresh]}
+
+
+def setup_job(client, agents, job):
+    def progress(percent, text):
+        try:
+            client.post("/api/bridge/progress", {"job": job["job"], "percent": percent, "text": text}, timeout=10)
+        except Exception:
+            pass
+
+    try:
+        if job["kind"] == "discover":
+            value = discover(progress)
+        else:
+            progress(30, "bridge.json")
+            value = configure(agents, job.get("payload"))
+            client.post("/api/bridge/hello", {"agents": announce(agents)})
+        log(f"✓ setup {job['kind']}")
+    except SetupError as exc:
+        value = {"error": {"code": exc.code, "detail": exc.detail}}
+        log(f"✗ setup {job['kind']}: {exc.code}")
+    except Exception as exc:
+        value = {"error": {"code": "bridge_error", "detail": f"{type(exc).__name__}: {exc}"[:300]}}
+        log(f"✗ setup {job['kind']}: {value['error']['detail']}")
+    for attempt in range(3):
+        try:
+            client.post("/api/bridge/result", {"job": job["job"], "output": json.dumps(value, ensure_ascii=False)})
+            return
+        except Exception as exc:
+            log("could not send setup result, retrying:", exc)
+            time.sleep(2 * (attempt + 1))
+
+
 def work(client, agents, job):
     agent = agents.get(job["agent"])
     started = time.monotonic()
@@ -487,8 +632,9 @@ def serve(server, token, agents):
             while True:
                 job = client.post("/api/bridge/poll", {}).get("job")
                 if job:
+                    target = setup_job if job.get("kind") in ("discover", "configure") else work
                     threading.Thread(
-                        target=work, args=(client, agents, job), daemon=True
+                        target=target, args=(client, agents, job), daemon=True
                     ).start()
         except KeyboardInterrupt:
             raise
@@ -512,6 +658,8 @@ def main():
     args = parser.parse_args()
     if args.log:
         sys.stdout = sys.stderr = open(args.log, "a", encoding="utf-8", buffering=1)
+    global CONFIG_PATH
+    CONFIG_PATH = args.config
     server, token, agents = load_config(args.config)
     if args.status:
         for ident, item in snapshot(agents).items():

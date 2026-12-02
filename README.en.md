@@ -638,9 +638,45 @@ ExecStart=/usr/bin/python3 -u /opt/moa-bridge/moa_bridge.py --config /opt/moa-br
 Restart=always
 ```
 
-### 8-5. Example: Pickle (LDPlayer) and Grok Bot
+### 8-5. Register Pickle (LDPlayer) agents from the screen (Check)
 
-Apps without an official API are registered as `command` agents using the adapters in `integrations/`.
+You don't have to edit `bridge.json` by hand: the dashboard can find the LDPlayer instances on a bridge PC and register them for you.
+
+1. Press **+** in the sidebar and change **Provider** to **PC bridge agent**. The page turns into the registration screen, and Pickle agents that are already registered show up ticked.
+
+   ![PC bridge agent registration](docs/images/en/13-register-start.png)
+
+2. Under **PC bridges**, pick the PC where LDPlayer is installed and press **Check**. A progress bar shows while the bridge lists the LDPlayer instances on that PC and checks whether Pickle is installed (usually a few seconds, a little longer with many instances).
+
+   ![Progress bar while checking](docs/images/en/14-register-progress.png)
+
+3. The instances it found appear in the list. Registered ones stay ticked, and newly found ones are added below. Each name starts as the name saved in LDPlayer and can be edited right there.
+   - **Registered**: already on the dashboard
+   - **Pickle installed / No Pickle**: whether the Pickle app is in that instance
+   - **Off**: an instance that is off can't be checked for Pickle. Turn it on and check again.
+
+   ![Instances found](docs/images/en/15-register-found.png)
+
+4. Tick the ones you want and press **Register**. The bridge rewrites `bridge.json` on that PC and reconnects at once, so the agents appear in the sidebar right away. **Unticking an agent and registering removes it.** Agents that aren't Pickle (GrokBot and so on) are left alone.
+
+If the search can't run or something goes wrong, you get a **popup that explains how to fix it step by step** instead of a plain alert. The grey box at the bottom is the original error from the bridge.
+
+![Error popup with fixes](docs/images/en/16-register-error.png)
+
+| Popup | Cause and fix |
+| --- | --- |
+| LDPlayer was not found | You picked another PC's bridge, or LDPlayer isn't in its default place (the LDPlayer folder on drive C or D) |
+| There are no LDPlayer instances | Create an instance in LDPlayer Multi-Player and install Pickle |
+| The bridge PC is offline | The bridge on that PC isn't running. Start Moa Agent Bridge in Task Scheduler or `start-bridge.cmd` |
+| The bridge did not answer in time | The PC is off or offline. Check again in a moment |
+| An older version without automatic search | Run `git pull` in the install folder on the bridge PC and restart the bridge |
+| The Pickle adapter script is missing | `integrations/pickle_ldplayer.py` isn't in the bridge folder. `git pull` or copy it |
+
+> The search only reads instance names with `ldconsole list2` and, for running instances, checks whether Pickle is installed. It never taps or changes the emulator screen, and on Windows it runs without opening any window. Checking for Pickle needs **ADB debugging → Open local connection** turned on in each instance.
+
+### 8-6. Example: Pickle (LDPlayer) and Grok Bot (writing bridge.json by hand)
+
+Apps without an official API are registered as `command` agents using the adapters in `integrations/`. For Pickle, **Check** above is the easiest way; below is the format if you write it yourself.
 
 **Pickle (Android app in the LDPlayer emulator)** — `integrations/pickle_ldplayer.py` types the question into Pickle's chat inside the emulator, presses send, and returns the reply once it has finished appearing. Korean text goes in through LDPlayer's own input.
 
@@ -828,7 +864,7 @@ The four mobile options (`--mobile-bind`, `--mobile-name`, `--tls-cert`, `--tls-
 | A PC shows as "Offline" on the overview | That PC's bridge is not running. Run `start-bridge.cmd` or check the scheduled task ([8-4](#8-4-start-automatically-at-boot)) |
 | "The bridge PC is offline" | Same as above. Instructions can only be sent while the bridge runs |
 | No Start/Stop buttons | That agent's `bridge.json` entry has no `watch` or `start`/`stop` |
-| Pickle "did not accept the message" | LDPlayer ADB debugging is off or the Pickle chat screen is not open. See [8-5](#8-5-example-pickle-ldplayer-and-grok-bot) |
+| Pickle "did not accept the message" | LDPlayer ADB debugging is off or the Pickle chat screen is not open. See [8-6](#8-6-example-pickle-ldplayer-and-grok-bot-writing-bridgejson-by-hand) |
 | Console windows flash on the PC | Old bridge version. Update `moa_bridge.py` and run it with `pyw` |
 
 Example: saving a Hermes server on another PC as `http://192.168.0.10:8642` is rejected with "HTTP is only allowed for a numeric loopback IP". Put a [PC bridge](#8-control-tower-manage-agents-that-run-on-their-own) on that PC, or serve it over HTTPS.
