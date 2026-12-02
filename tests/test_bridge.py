@@ -272,6 +272,26 @@ class BridgeTests(unittest.TestCase):
         )
         self.assertEqual(status, 404)
 
+    def test_countdown_line_updates_in_place_instead_of_repeating(self):
+        from bridge import merge_talk
+
+        notice = "{}시간 {}분 뒤부터 다시 이어나갈 수 있어요. 지금 이어서 쓰려면 초기화 티켓이 필요해요."
+        talk = []
+        for minute in range(37, 23, -1):
+            screen = [{"role": "user", "text": "안녕"}, {"role": "agent", "text": notice.format(13, minute)}]
+            talk = merge_talk(talk, screen)
+        texts = [m["text"] for m in talk]
+        self.assertEqual(texts, ["안녕", notice.format(13, 24)])
+        # a stored history full of repeats is cleaned too
+        spam = [{"role": "agent", "text": notice.format(13, m)} for m in range(37, 23, -1)]
+        self.assertEqual(len(merge_talk([], spam)), 1)
+        # the hour part disappearing at the end of the countdown is the same line
+        tail = [{"role": "agent", "text": notice.format(1, 0)}, {"role": "agent", "text": notice.split("{}시간 ")[1].format(0)}]
+        self.assertEqual(len(merge_talk([], tail)), 1)
+        # different messages with numbers stay separate
+        steps = [{"role": "agent", "text": "1단계 완료"}, {"role": "agent", "text": "2단계 완료"}]
+        self.assertEqual(len(merge_talk([], steps)), 2)
+
     def test_transcript_is_kept_when_unreadable(self):
         token = self.bridges.create("pc", "PC")
         ident = self.bridges.authenticate("Bearer " + token)

@@ -40,7 +40,7 @@ def _digest(token):
 # "N분 전") are not conversation and would otherwise be stored again and again.
 VOLATILE = re.compile(
     r"^(Clicking|Progress|Opening|Typing|Scrolling|Navigating|Searching|Reading|Waiting)\b"
-    r"|^·\s*\d|^\d+:\d{2}$|(\d+\s*(초|분|시간|일) 전)$|^완료 · |^진행 중|그동안 다른 얘기"
+    r"|^·\s*\d|^\d+:\d{2}$|(\d+\s*(초|분|시간|일) 전)$|^완료 · |^진행 중|^이어서 사용하기$|그동안 다른 얘기"
 )
 
 
@@ -56,7 +56,9 @@ def _lines(items):
         start = m.get("start", True)
         for line in str(m.get("text", "")).split("\n"):
             line = line.strip()
-            if line and not VOLATILE.search(line) and not WORKLOG.search(line):
+            if line and not VOLATILE.search(line) and not WORKLOG.search(line) and not (
+                m["role"] != "user" and line.isdigit()  # badge counts on the app screen
+            ):
                 out.append({"role": m["role"], "text": line[:1000], "start": bool(start)})
                 start = False
     return out
@@ -64,6 +66,17 @@ def _lines(items):
 
 def _key(m):
     return m["role"] + "|" + re.sub(r"\s+", " ", m["text"])
+
+
+# Lines whose only change is a ticking number (countdown, clock, percent) are one
+# line that keeps updating, not new messages.
+TICKING = re.compile(r"\d+\s*(시간|분|초|hours?|min(ute)?s?|sec(ond)?s?)|\d+:\d{2}|\d+\s*%")
+
+
+def _shape(m):
+    text = re.sub(r"\s+", " ", m["text"])
+    text = re.sub(r"(\d+\s*(시간|분|초)\s*)+", "# ", text)  # "1시간 0분" and "0분" alike
+    return m["role"] + "|" + re.sub(r"\d+", "#", text)
 
 
 def merge_talk(history, screen, limit=300):
@@ -79,6 +92,17 @@ def merge_talk(history, screen, limit=300):
         key = _key(m)
         if key in seen:
             continue
+        if TICKING.search(m["text"]):
+            shape = _shape(m)
+            same = next(
+                (i for i in range(len(out) - 1, max(-1, len(out) - 21), -1) if _shape(out[i]) == shape),
+                None,
+            )
+            if same is not None:
+                seen.discard(_key(out[same]))
+                out[same] = {**out[same], "text": m["text"]}
+                seen.add(key)
+                continue
         last = out[-1] if out else None
         if last and last["role"] == m["role"] and m["text"].startswith(last["text"]):
             seen.discard(_key(last))
